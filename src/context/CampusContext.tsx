@@ -8,9 +8,10 @@ import {
   type ReactNode,
 } from 'react';
 import type { EraMode, VisualMode } from '../types/campus';
+import { MARTEN_IDS } from '../data/campusData';
+
 const MARTENS_STORAGE_KEY = 'ufa-campus-2050:martens:v1';
 const MAP_SECTION_ID = 'map';
-const MARTEN_IDS: readonly string[] = ['marten-1', 'marten-2', 'marten-3', 'marten-4', 'marten-5'];
 
 interface CampusContextValue {
   era: EraMode;

@@ -1,43 +1,58 @@
-import { useMemo, useRef } from 'react';
+import { memo, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { CatmullRomCurve3, Group, MathUtils, Vector3 } from 'three';
+import { CatmullRomCurve3, Color, Group, InstancedMesh, MathUtils, Object3D, Vector3 } from 'three';
 import { perimeter, petals, ROOF, TAU } from './campusGeometry';
 
 const ring = [...petals].sort((a, b) => a.angle - b.angle);
 const alpha = petals[0];
 
-function Galleries() {
-  return ring.slice(1).map((end, i) => {
-    const start = ring[i];
-    const dx = end.x - start.x,
-      dz = end.z - start.z;
-    const length = Math.hypot(dx, dz) - 0.8;
-    return (
-      <group
-        key={end.tower.id}
-        position={[(end.x + start.x) / 2, 1.1, (end.z + start.z) / 2]}
-        rotation-y={-Math.atan2(dz, dx)}
-      >
-        <mesh>
-          <boxGeometry args={[length, 0.18, 0.22]} />
-          <meshPhysicalMaterial color="#79dbdf" roughness={0.12} transmission={0.55} thickness={0.1} />
-        </mesh>
-        {[-1, 1].map((side) => (
-          <mesh key={side} position-y={side * 0.09}>
-            <boxGeometry args={[length, 0.022, 0.24]} />
-            <meshStandardMaterial color={side > 0 ? '#f1f5f9' : '#10B981'} />
-          </mesh>
-        ))}
-      </group>
-    );
-  });
-}
+const Galleries = memo(function Galleries() {
+  const glazing = useRef<InstancedMesh>(null);
+  const slabs = useRef<InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const bridge = new Object3D();
+    const glass = glazing.current!, decks = slabs.current!;
+    const silver = new Color('#f1f5f9'), emerald = new Color('#10B981');
+    ring.slice(1).forEach((end, i) => {
+      const start = ring[i];
+      const dx = end.x - start.x, dz = end.z - start.z;
+      // Заводим торцы галереи внутрь обоих фасадов, включая повёрнутые крайние корпуса.
+      const length = Math.hypot(dx, dz) - 0.54;
+      bridge.position.set((end.x + start.x) / 2, 1.1, (end.z + start.z) / 2);
+      bridge.rotation.y = -Math.atan2(dz, dx);
+      bridge.scale.set(length, 0.18, 0.22);
+      bridge.updateMatrix();
+      glass.setMatrixAt(i, bridge.matrix);
+      bridge.scale.set(length, 0.022, 0.24);
+      for (let j = 0; j < 2; j++) {
+        bridge.position.y = 1.01 + j * 0.18;
+        bridge.updateMatrix();
+        decks.setMatrixAt(i * 2 + j, bridge.matrix);
+        decks.setColorAt(i * 2 + j, j ? silver : emerald);
+      }
+    });
+    glass.instanceMatrix.needsUpdate = decks.instanceMatrix.needsUpdate = true;
+    if (decks.instanceColor) decks.instanceColor.needsUpdate = true;
+  }, []);
+  return (
+    <>
+      <instancedMesh ref={glazing} args={[undefined, undefined, ring.length - 1]}>
+        <boxGeometry />
+        <meshPhysicalMaterial color="#79dbdf" roughness={0.12} transmission={0.55} thickness={0.1} />
+      </instancedMesh>
+      <instancedMesh ref={slabs} args={[undefined, undefined, (ring.length - 1) * 2]}>
+        <boxGeometry />
+        <meshStandardMaterial />
+      </instancedMesh>
+    </>
+  );
+});
 
 function ShuttleLoop({ paused }: { paused: boolean }) {
   const track = useMemo(
     () =>
       new CatmullRomCurve3(
-        Array.from({ length: 96 }, (_, i) => perimeter(0.31, 0.32)((TAU * i) / 96)),
+        Array.from({ length: 96 }, (_, i) => perimeter(0.2, 0.22)((TAU * i) / 96)),
         true,
       ),
     [],
@@ -91,16 +106,22 @@ function SolarPort({ paused }: { paused: boolean }) {
     drone.current.rotation.y = t;
   });
   return (
-    <group position={[alpha.x, ROOF + alpha.tower.heightUnits - 0.055, alpha.z]}>
-      <group ref={dome} scale-y={0.02}>
+    <group position={[alpha.x, ROOF + alpha.roofAt(0), alpha.z]} rotation-y={alpha.yaw}>
+      <group rotation-x={Math.atan(alpha.roofAt(0) - alpha.roofAt(1))}>
+      <mesh position-y={0.006}>
+        <cylinderGeometry args={[0.34, 0.34, 0.04, 32]} />
+        <meshStandardMaterial color="#acbfc9" metalness={0.55} roughness={0.24} />
+      </mesh>
+      <group ref={dome} position-y={0.025} scale-y={0.02}>
         <mesh>
-          <sphereGeometry args={[0.36, 24, 12, 0, TAU, 0, Math.PI / 2]} />
+          <sphereGeometry args={[0.32, 24, 10, 0, TAU, 0, Math.PI / 2]} />
           <meshPhysicalMaterial color="#399ab3" metalness={0.32} roughness={0.1} transmission={0.22} />
         </mesh>
         <mesh>
-          <icosahedronGeometry args={[0.38, 1]} />
+          <icosahedronGeometry args={[0.335, 1]} />
           <meshBasicMaterial color="#c4fff0" wireframe />
         </mesh>
+      </group>
       </group>
       <group ref={drone} scale={1.35}>
         <mesh scale={[1, 0.62, 1.6]}>
@@ -124,7 +145,7 @@ function SolarPort({ paused }: { paused: boolean }) {
   );
 }
 
-export function CampusFuture({ paused }: { paused: boolean }) {
+export const CampusFuture = memo(function CampusFuture({ paused }: { paused: boolean }) {
   return (
     <>
       <Galleries />
@@ -132,4 +153,4 @@ export function CampusFuture({ paused }: { paused: boolean }) {
       <ShuttleLoop paused={paused} />
     </>
   );
-}
+});

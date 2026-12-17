@@ -56,24 +56,6 @@ export function EraSwitch({ era, onChange, idSuffix }: EraSwitchProps) {
               selected ? 'text-white' : 'text-slate-500 hover:text-slate-900'
             }`}
           >
-            {selected && isFuture && (
-              <>
-                <motion.span
-                  data-era-halo
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -inset-1.5 -z-20 rounded-[15px] bg-emerald-400/50 blur-md"
-                  animate={{ opacity: [0.45, 0.85, 0.45], scale: [0.97, 1.04, 0.97] }}
-                  transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
-                />
-                <motion.span
-                  data-era-halo-2
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -inset-1 -z-20 rounded-[14px] border border-emerald-300/70"
-                  animate={{ opacity: [0.2, 0.75, 0.2], scale: [0.98, 1.05, 0.98] }}
-                  transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut', delay: 0.3 }}
-                />
-              </>
-            )}
             {selected && (
               <motion.span
                 data-era-capsule

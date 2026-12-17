@@ -149,7 +149,7 @@ export function MartenWidget() {
                 })}
               </div>
 
-              <ul className="flex flex-col gap-1 px-3.5 py-2">
+              <ul className="grid auto-rows-fr gap-1 px-3.5 py-2">
                 {MARTEN_EGGS.map((marten, index) => {
                   const found = foundMartens.includes(marten.id);
                   return (
@@ -187,7 +187,7 @@ export function MartenWidget() {
                             </span>
                           )}
                         </p>
-                        <p className="text-[12px] leading-[1.3] text-slate-600">
+                        <p className="text-[12px] leading-[1.3] text-slate-600 max-sm:min-h-[3.9em] sm:min-h-[2.6em]">
                           {found ? marten.fact : marten.hint}
                         </p>
                       </div>

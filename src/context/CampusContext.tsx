@@ -10,7 +10,8 @@ import {
 import type { EraMode, VisualMode } from '../types/campus';
 import { MARTEN_IDS } from '../data/campusData';
 
-const MARTENS_STORAGE_KEY = 'ufa-campus-2050:martens:v1';
+const MARTENS_STORAGE_KEY = 'ufa_campus_martens_v1';
+const LEGACY_MARTENS_STORAGE_KEYS = ['ufa-campus-2050:martens:v1'];
 const MAP_SECTION_ID = 'map';
 
 interface CampusContextValue {
@@ -40,6 +41,9 @@ function isKnownMartenId(value: unknown): value is string {
 
 function loadFoundMartens(): string[] {
   try {
+    for (const legacyKey of LEGACY_MARTENS_STORAGE_KEYS) {
+      window.localStorage.removeItem(legacyKey);
+    }
     const raw = window.localStorage.getItem(MARTENS_STORAGE_KEY);
     if (raw === null) {
       return [];

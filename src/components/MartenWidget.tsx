@@ -9,7 +9,7 @@ import {
 import { Check, ChevronUp, MapPin, Snowflake, Sparkles, X } from 'lucide-react';
 import { useCampus } from '../context/CampusContext';
 import { MARTEN_EGGS } from '../data/campusData';
-import { MartenIllustration } from './MartenIllustration';
+import { MartenGlyphIcon, MartenIllustration } from './MartenIllustration';
 
 const TOTAL_MARTENS = 5;
 const MAP_SECTION_ID = 'map';
@@ -23,24 +23,6 @@ function scrollToMap(): void {
   }
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-}
-
-function MartenGlyph({ found }: { found: boolean }) {
-  return (
-    <svg
-      viewBox="0 0 32 20"
-      className={`h-5 w-8 ${found ? 'text-amber-600' : 'text-slate-300'}`}
-      aria-hidden="true"
-    >
-      <polygon
-        points="1,15 6,9 12,8 19,8 23,6 25,3 27,6 31,9 29,11 25,11 24,15 22,15 21,12 15,12 14,16 12,16 11,12 7,13 3,16"
-        stroke="currentColor"
-        strokeWidth="1.3"
-        strokeLinejoin="round"
-        fill={found ? 'currentColor' : 'none'}
-      />
-    </svg>
-  );
 }
 
 export function MartenWidget() {
@@ -167,7 +149,7 @@ export function MartenWidget() {
                             : 'border-dashed border-slate-300 bg-slate-50'
                         }`}
                       >
-                        <MartenGlyph found={found} />
+                        <MartenGlyphIcon found={found} className="size-8" />
                         {found ? (
                           <span className="absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full bg-emerald-500 text-white">
                             <Check size={10} strokeWidth={3} aria-hidden="true" />
@@ -179,10 +161,10 @@ export function MartenWidget() {
                         )}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-900">
-                          {found ? marten.place : `Куница ${index + 1}`}
+                        <p className="flex items-start justify-between gap-2 text-[13px] font-semibold text-slate-900">
+                          <span className="min-w-0">{found ? marten.place : `Куница ${index + 1}`}</span>
                           {found && (
-                            <span className="text-[10px] font-semibold tracking-wider text-amber-700 uppercase">
+                            <span className="ml-auto shrink-0 pt-px text-[10px] font-semibold tracking-wider text-amber-700 uppercase">
                               найдена
                             </span>
                           )}
@@ -314,7 +296,7 @@ export function MartenWidget() {
                 <line x1="60.5" y1="32" x2="62.5" y2="32" />
               </g>
             </svg>
-            <MartenIllustration hovered={hovered || open} className="relative h-auto w-[36px]" />
+            <MartenIllustration hovered={hovered || open} className="relative size-9" />
           </span>
 
           <span className="flex flex-col leading-none">

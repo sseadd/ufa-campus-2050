@@ -14,7 +14,6 @@ import {
   BakeShadows,
   ContactShadows,
   Environment,
-  Html,
   Lightformer,
   OrbitControls,
 } from '@react-three/drei';
@@ -28,10 +27,10 @@ import {
   Spherical,
   Vector3,
 } from 'three';
-import { useInView, useReducedMotion } from 'framer-motion';
-import { Box, Building2, Layers, Mouse, Pause, Play, X } from 'lucide-react';
+import { AnimatePresence, motion, useInView, useReducedMotion } from 'framer-motion';
+import { Box, Building2, ChevronDown, Layers, Pause, Play, X } from 'lucide-react';
 import { useCampus } from '../context/CampusContext';
-import { buildLandscape, buildTower, petals, ROOF, type Petal } from './campusGeometry';
+import { buildLandscape, buildTowers, petals, ROOF, type Petal } from './campusGeometry';
 import { CampusFuture } from './CampusFuture';
 
 const views = [
@@ -50,6 +49,9 @@ function useOwnedGeometry(buffers: Record<string, unknown>) {
     () => () => {
       for (const item of Object.values(buffers)) {
         if (item instanceof BufferGeometry) item.dispose();
+        if (Array.isArray(item)) {
+          for (const part of item) if (part instanceof BufferGeometry) part.dispose();
+        }
       }
     },
     [buffers],
@@ -94,11 +96,11 @@ const Landscape = memo(function Landscape({ winter }: { winter: boolean }) {
           color={winter ? '#f3faff' : '#ffffff'}
         />
       </mesh>
-      <mesh geometry={site.water}>
-        <meshStandardMaterial vertexColors roughness={0.19} metalness={0.15} />
+      <mesh geometry={site.fins} receiveShadow>
+        <meshStandardMaterial vertexColors metalness={0.66} roughness={0.3} side={DoubleSide} />
       </mesh>
       <mesh geometry={site.windows} receiveShadow>
-        <meshStandardMaterial color={winter ? '#516c80' : '#42617a'} roughness={0.21} side={DoubleSide} />
+        <meshStandardMaterial color={winter ? '#586e80' : '#3e4143'} metalness={0.55} roughness={0.21} side={DoubleSide} />
       </mesh>
       <mesh geometry={site.glow}>
         <meshStandardMaterial
@@ -112,7 +114,7 @@ const Landscape = memo(function Landscape({ winter }: { winter: boolean }) {
         <meshStandardMaterial color="#735341" />
       </instancedMesh>
       <instancedMesh ref={foliage} args={[undefined, undefined, site.trees.length]} castShadow receiveShadow>
-        <icosahedronGeometry args={[1, 1]} />
+        <icosahedronGeometry args={[1, 0]} />
         <meshStandardMaterial flatShading />
       </instancedMesh>
     </>
@@ -120,20 +122,19 @@ const Landscape = memo(function Landscape({ winter }: { winter: boolean }) {
 });
 
 type TowerProps = Season & {
-  petal: Petal;
-  active: boolean;
+  active: Petal | null;
+  hover: Petal | null;
   onHover: (p: Petal | null) => void;
   onSelect: (p: Petal) => void;
 };
 
-function Tower({ petal, active, winter, future, onHover, onSelect }: TowerProps) {
-  const { x, z, angle, tower } = petal;
-  const shape = useMemo(() => buildTower(tower), [tower]);
+function Towers({ active, hover, winter, future, onHover, onSelect }: TowerProps) {
+  const shape = useMemo(() => buildTowers(), []);
   useOwnedGeometry(shape);
   const accent = future ? '#10B981' : '#2563EB';
   return (
-    <group position={[x, ROOF, z]} rotation-y={-angle}>
-      <mesh geometry={shape.core} castShadow receiveShadow>
+    <>
+      <mesh geometry={shape.core}>
         <meshStandardMaterial vertexColors roughness={0.32} />
       </mesh>
       <mesh geometry={shape.lights} renderOrder={1}>
@@ -146,45 +147,43 @@ function Tower({ petal, active, winter, future, onHover, onSelect }: TowerProps)
           emissiveIntensity={winter ? 1.65 : 0.27}
         />
       </mesh>
-      <group
-        onPointerOver={(e) => {
-          e.stopPropagation();
-          if (!e.buttons && e.pointerType !== 'touch') onHover(petal);
-        }}
-        onPointerOut={() => onHover(null)}
-        onClick={(e) => {
-          e.stopPropagation();
-          if (e.delta < 5) onSelect(petal);
-        }}
-      >
-        <mesh geometry={shape.shell} receiveShadow>
+      <mesh geometry={shape.frame} receiveShadow>
+        <meshStandardMaterial vertexColors metalness={0.44} roughness={0.27} side={DoubleSide} />
+      </mesh>
+      {petals.map((petal, i) => {
+        const highlighted = active === petal || hover === petal;
+        return (
+        <mesh key={petal.tower.id} geometry={shape.shells[i]} castShadow receiveShadow
+          onPointerOver={(e) => {
+            e.stopPropagation();
+            if (!e.buttons && e.pointerType !== 'touch') onHover(petal);
+          }}
+          onPointerOut={() => onHover(null)}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (e.delta < 5) onSelect(petal);
+          }}>
           <meshPhysicalMaterial
             vertexColors
             color={winter ? '#BAE6FD' : '#E0F2FE'}
             transmission={0.35}
             roughness={0.15}
+            metalness={0.46}
+            envMapIntensity={1.35}
             thickness={0.01}
             ior={1.47}
-            emissive={active ? accent : '#BAE6FD'}
-            emissiveIntensity={active ? 0.26 : winter ? 0.21 : 0}
+            emissive={highlighted ? accent : '#BAE6FD'}
+            emissiveIntensity={highlighted ? 0.39 : winter ? 0.21 : 0}
           />
         </mesh>
-        <mesh geometry={shape.frame} receiveShadow>
-          <meshStandardMaterial
-            vertexColors
-            roughness={0.39}
-            side={DoubleSide}
-            emissive={accent}
-            emissiveIntensity={active ? 0.36 : 0}
-          />
-        </mesh>
-      </group>
-      {(future || active) && (
+        );
+      })}
+      {future && (
         <mesh geometry={shape.energy}>
           <meshBasicMaterial color={accent} toneMapped={false} />
         </mesh>
       )}
-    </group>
+    </>
   );
 }
 
@@ -197,7 +196,7 @@ const Studio = memo(function Studio() {
         intensity={1.4}
         color="#fff5e3"
         castShadow
-        shadow-mapSize={[1536, 1536]}
+        shadow-mapSize={[1024, 1024]}
         shadow-normalBias={0.012}
         shadow-bias={-0.00015}
         shadow-radius={3}
@@ -207,22 +206,24 @@ const Studio = memo(function Studio() {
         shadow-camera-bottom={-5}
         shadow-camera-far={22}
       />
-      <Environment frames={1} resolution={64} environmentIntensity={0.48}>
-        <color attach="background" args={['#7b94b2']} />
-        <Lightformer position={[0, 5, 0]} scale={[12, 10]} intensity={1.1} />
-        <Lightformer position={[-4, 2, 3]} scale={[1.5, 7]} intensity={3.4} />
-        <Lightformer position={[5, 1, -4]} scale={[3, 6]} intensity={2.2} />
+      <Environment frames={1} resolution={128} environmentIntensity={0.62}>
+        <color attach="background" args={['#70849c']} />
+        <Lightformer position={[0, 5, 0]} scale={[14, 12]} intensity={1.25} />
+        <Lightformer position={[-4, 2, 3]} scale={[1.5, 7]} intensity={4.1} />
+        <Lightformer position={[5, 1, -4]} scale={[3, 6]} intensity={2.6} />
+        <Lightformer position={[1, 1.4, 5]} scale={[8, 1.85]} intensity={2} color="#ffebc8" />
+        <Lightformer position={[0, -3, 0]} scale={[13, 13]} intensity={0.26} color="#819483" />
       </Environment>
       <BakeShadows />
       <ContactShadows
         frames={1}
-        position={[0, -0.61, 0]}
+        position={[0, -0.4, 0]}
         color="#233c59"
         opacity={0.34}
         scale={11}
         blur={4}
         far={1.8}
-        resolution={512}
+        resolution={256}
       />
     </>
   );
@@ -260,19 +261,19 @@ function CameraRig({
     const high = view.mode === 'above';
     const distance = tower
       ? Math.max(7.6, (tower.tower.heightUnits + 1.5) * 2.35, 7 / aspect)
-      : Math.max(high ? 23.6 : 19.5, 19.5 / aspect);
+      : Math.max(high ? 23.6 : 19.5, 20.2 / aspect);
     if (tower) {
       f.target.set(tower.x, ROOF + tower.tower.heightUnits * 0.58, tower.z);
-    } else f.target.set(0, high ? 0.52 : 0.86, 0);
+    } else f.target.set(0, high ? 0.52 : 1.07, 0);
     f.origin.copy(orbit.target);
     f.from.setFromVector3(camera.position.clone().sub(orbit.target));
     // У боковых лепестков взгляд из двора перекрывается противоположным крылом.
     let angle = high ? -0.14 : 0.18;
     if (tower && tower.angle !== 0) {
-      angle = Math.sign(tower.angle) * (Math.abs(tower.angle) > 1 ? 1.12 : -0.17);
+      angle = Math.sign(tower.angle) * (Math.abs(tower.angle) > 1 ? 1.45 : -0.17);
     }
     const turn = MathUtils.euclideanModulo(angle - f.from.theta + Math.PI, 2 * Math.PI) - Math.PI;
-    f.to.set(distance, tower ? 1.27 : high ? 0.32 : 1.18, f.from.theta + turn);
+    f.to.set(distance, tower ? 1.27 : high ? 0.32 : 1.24, f.from.theta + turn);
     f.time = initialized.current && !reduced ? 0 : 1;
     if (f.time === 1) {
       orbit.target.copy(f.target);
@@ -283,14 +284,14 @@ function CameraRig({
     idle.current = 0;
   }, [view, aspect, camera, reduced]);
 
-  useFrame((_, dt) => {
+  useFrame(({ invalidate }, dt) => {
     const orbit = controls.current!;
     const f = flight.current;
     if (!moving.current && !paused) idle.current += dt;
     orbit.autoRotate = !moving.current && !paused && idle.current > 4 && view.mode !== 'tower';
     orbit.autoRotateSpeed = 0.16 * Math.min(3, dt * 60);
     if (f.time >= 1) return;
-    f.time = Math.min(1, f.time + dt / 1.05);
+    f.time = Math.min(1, f.time + Math.min(dt, 0.06) / 1.05);
     const t = MathUtils.smootherstep(f.time, 0, 1);
     orbit.target.lerpVectors(f.origin, f.target, t);
     f.current.set(
@@ -299,6 +300,7 @@ function CameraRig({
       MathUtils.lerp(f.from.theta, f.to.theta, t),
     );
     camera.position.setFromSpherical(f.current).add(orbit.target);
+    invalidate();
   }, -2);
 
   return (
@@ -327,33 +329,16 @@ function CameraRig({
   );
 }
 
-const projected = new Vector3();
 const floorPlural = new Intl.PluralRules('ru');
 function TowerCard({ petal, pinned, close }: { petal: Petal; pinned: boolean; close: () => void }) {
-  const { tower, x, z } = petal;
+  const { tower } = petal;
   const { floors } = tower;
   const plural = floorPlural.select(floors);
   const ending = plural === 'one' ? 'этаж' : plural === 'few' ? 'этажа' : 'этажей';
   return (
-    <Html
-      position={[x, ROOF + tower.heightUnits * 0.76, z]}
-      zIndexRange={[9, 8]}
-      wrapperClass="pointer-events-none"
-      calculatePosition={(object, camera, size) => {
-        const p = object.getWorldPosition(projected).project(camera);
-        const left = (size.width * (1 + p.x)) / 2;
-        const top = (size.height * (1 - p.y)) / 2;
-        if (size.width < 570) return [(size.width - 252) / 2, size.height - (pinned ? 173 : 230)];
-        const rightHalf = pinned ? x < 0 : left > size.width / 2;
-        return [
-          MathUtils.clamp(left + (rightHalf ? -345 : 93), 14, size.width - 266),
-          MathUtils.clamp(top - 52, 80, size.height - 225),
-        ];
-      }}
-    >
       <div
         role="status"
-        className={`${glass} w-[252px] rounded-2xl p-4 text-[13px] leading-snug text-ink-muted`}
+        className={`${glass} relative col-start-1 row-start-1 max-h-[154px] w-full min-w-0 max-w-[252px] justify-self-end overflow-y-auto overscroll-contain rounded-2xl p-3 text-[13px] leading-snug text-ink-muted [overflow-wrap:anywhere] @min-[570px]:col-start-2 @min-[570px]:max-h-[240px] @min-[570px]:p-4 ${pinned ? 'pointer-events-auto' : ''}`}
       >
         {pinned && (
           <button
@@ -378,7 +363,52 @@ function TowerCard({ petal, pinned, close }: { petal: Petal; pinned: boolean; cl
           <p className="mt-2 font-semibold text-ink">{tower.universities.join(' · ')}</p>
         )}
       </div>
-    </Html>
+  );
+}
+
+const upgrades = [
+  {
+    title: 'Энергогенерирующие фасады 7 башен',
+    text: 'Прозрачные солнечные панели и вертикальное озеленение лепестков покрывают до 65% потребностей квартала в электроэнергии.',
+  },
+  {
+    title: 'Парящие стеклянные скай-мостики',
+    text: 'Тёплые крытые галереи связывают корпуса на высоте. Между лабораториями можно пройти без ступеней в любую погоду.',
+  },
+  {
+    title: 'Солнечный купол дрон-порта на башне «Альфа»',
+    text: 'На крыше 29-этажной башни работает автономная посадочная площадка для экспресс-доставки и мониторинга БАС.',
+  },
+];
+
+function Transformation({ reduced }: { reduced: boolean }) {
+  const [open, setOpen] = useState(true);
+  return (
+    <motion.aside
+      aria-label="Трансформация кампуса · 2050"
+      initial={{ opacity: 0, y: reduced ? 0 : 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: reduced ? 0 : 8 }}
+      transition={{ duration: reduced ? 0 : 0.22 }}
+      className={`${glass} pointer-events-auto col-start-1 row-start-2 flex max-h-[158px] w-full min-w-0 max-w-[344px] flex-col overflow-hidden rounded-2xl [overflow-wrap:anywhere] @min-[570px]:row-start-1 @min-[570px]:max-h-[330px]`}
+    >
+      <button type="button" aria-expanded={open} onClick={() => setOpen(value => !value)}
+        className="flex shrink-0 cursor-pointer items-center justify-between gap-1 px-3.5 py-3 text-left text-[13px] leading-tight font-semibold text-ink focus-visible:-outline-offset-2">
+        <span>Трансформация кампуса · <span className="font-mono text-emerald-700">2050</span></span>
+        <ChevronDown size={16} className={`shrink-0 text-slate-600 motion-safe:transition-transform ${open ? '' : 'rotate-180'}`} aria-hidden />
+      </button>
+      {open && (
+        <ul tabIndex={0} aria-label="Изменения к 2050 году"
+          className="min-h-0 divide-y divide-slate-200/80 overflow-y-auto overscroll-contain border-t border-slate-200/80 px-3.5 pb-1 text-xs leading-[1.4] text-ink-muted focus-visible:-outline-offset-2">
+          {upgrades.map(({ title, text }) => (
+            <li key={title} className="py-2">
+              <h3 className="mb-0.5 font-semibold text-ink">{title}</h3>
+              <p>{text}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </motion.aside>
   );
 }
 
@@ -428,10 +458,10 @@ export default function CampusModel3D({ ref }: { ref?: Ref<{ reset: () => void }
         className={hover ? 'cursor-pointer' : 'cursor-grab active:cursor-grabbing'}
         camera={{ fov: 26, near: 0.35, far: 90, position: [4, 8, 15] }}
         shadows="percentage"
-        dpr={[1, 1.75]}
-        frameloop={visible ? 'always' : 'never'}
+        dpr={[1, 1.4]}
+        frameloop={!visible ? 'never' : paused || (selected && !future) ? 'demand' : 'always'}
         onCreated={({ gl }) => {
-          gl.transmissionResolutionScale = 0.65;
+          gl.transmissionResolutionScale = 0.65 / gl.getPixelRatio();
         }}
         onPointerMissed={(e) => {
           if (selected && e.type === 'click') reset();
@@ -449,31 +479,23 @@ export default function CampusModel3D({ ref }: { ref?: Ref<{ reset: () => void }
           }}
         />
         <Landscape winter={winterEnabled} />
-        {petals.map((p) => (
-          <Tower
-            key={p.tower.id}
-            petal={p}
-            active={p === active || p === hover}
-            winter={winterEnabled}
-            future={future}
-            onHover={setHover}
-            onSelect={(petal) => go({ mode: 'tower', petal })}
-          />
-        ))}
+        <Towers active={active} hover={hover} winter={winterEnabled} future={future}
+          onHover={setHover} onSelect={(petal) => go({ mode: 'tower', petal })} />
         {future && <CampusFuture paused={paused} />}
-        {active && <TowerCard petal={active} pinned={active === selected} close={reset} />}
       </Canvas>
-      <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-wrap items-center justify-between gap-2 @min-[500px]:inset-x-5 @min-[500px]:top-5">
+      {/* Общий поток интерфейса: шапка, свободное место камеры и отдельные ячейки для карточек. */}
+      <div className="pointer-events-none absolute inset-3 z-10 grid grid-rows-[auto_minmax(0,1fr)_auto] gap-2 @min-[570px]:inset-5">
+      <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
         <div
-          className={`${glass} flex min-h-9 items-center gap-2 rounded-xl px-3 text-[11px] font-medium tracking-[-0.01em] text-slate-700 @min-[520px]:text-xs`}
+          className={`${glass} flex min-h-9 min-w-0 items-center gap-2 rounded-xl px-3 py-1 text-[11px] font-medium tracking-[-0.01em] text-slate-700 [overflow-wrap:anywhere] @min-[520px]:text-xs`}
         >
-          <span className="size-1.5 rounded-full bg-accent ring-4 ring-accent-soft" />
+          <span className="size-1.5 shrink-0 rounded-full bg-accent ring-4 ring-accent-soft" />
           Архитектурный макет · Цветок курая
         </div>
         <div
           role="group"
-          aria-label="Ракурсы камеры"
-          className={`${glass} pointer-events-auto ml-auto flex gap-1 rounded-xl p-1`}
+          aria-label="Камера и движение"
+          className={`${glass} pointer-events-auto ml-auto flex max-w-full flex-wrap gap-1 rounded-xl p-1`}
         >
           {views.map(({ id, label, icon: Icon }) => {
             const current = !manual && (view.mode === id || (id === 'alpha' && selected === petals[0]));
@@ -491,43 +513,37 @@ export default function CampusModel3D({ ref }: { ref?: Ref<{ reset: () => void }
               </button>
             );
           })}
-        </div>
-      </div>
-      <div
-        className={`pointer-events-none absolute inset-x-3 bottom-4 z-10 items-center gap-2 @min-[500px]:inset-x-5 @min-[500px]:bottom-5 ${selected ? 'hidden @min-[570px]:flex' : 'flex'}`}
-      >
         <button
           type="button"
           title={paused ? 'Возобновить движение' : 'Остановить движение'}
           aria-label={paused ? 'Возобновить движение' : 'Остановить движение'}
           onClick={() => setMotionOverride(!paused)}
-          className={`${glass} pointer-events-auto grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl text-slate-600 hover:text-accent-ink`}
+          className="grid size-9 cursor-pointer place-items-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-accent-ink"
         >
           {paused ? <Play size={16} /> : <Pause size={16} />}
         </button>
-        <div
-          className={`${glass} flex min-h-10 items-center gap-2 rounded-xl px-3 py-2 text-[11px] leading-snug font-medium text-slate-600 @min-[560px]:text-xs`}
-        >
-          <Mouse size={16} aria-hidden className="hidden shrink-0 @min-[520px]:block" />
-          <span className="hidden @min-[500px]:inline">
-            Вращайте и приближайте мышкой · Кликните по башне для осмотра
-          </span>
-          <span className="@min-[500px]:hidden">
-            Вращайте и приближайте пальцами · Нажмите на башню для осмотра
-          </span>
         </div>
       </div>
-      <div className="sr-only focus-within:not-sr-only focus-within:absolute focus-within:inset-x-4 focus-within:top-24 focus-within:z-20 focus-within:flex focus-within:flex-wrap focus-within:gap-2 focus-within:rounded-xl focus-within:bg-white focus-within:p-3">
+      <div className="row-start-2 min-h-0 self-start">
+      <div className="sr-only focus-within:not-sr-only focus-within:pointer-events-auto focus-within:flex focus-within:gap-2 focus-within:overflow-x-auto focus-within:rounded-xl focus-within:bg-white focus-within:p-2">
         {petals.map((p) => (
           <button
             type="button"
             key={p.tower.id}
-            className="p-1 text-sm"
+            className="shrink-0 p-1 text-sm"
             onClick={() => go({ mode: 'tower', petal: p })}
           >
             {p.tower.name}
           </button>
         ))}
+      </div>
+      </div>
+      <div className="row-start-3 grid min-w-0 grid-cols-[minmax(0,1fr)] items-end gap-2 @min-[570px]:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] @min-[570px]:gap-3">
+        <AnimatePresence>
+          {future && <Transformation key="future" reduced={reduced} />}
+        </AnimatePresence>
+        {active && <TowerCard petal={active} pinned={!!selected} close={reset} />}
+      </div>
       </div>
     </div>
   );

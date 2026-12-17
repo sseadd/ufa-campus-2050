@@ -196,7 +196,7 @@ export function HeroSection() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: reduced ? 0 : 0.5 }}
-          className="relative isolate h-[500px] min-w-0 overflow-hidden rounded-3xl border border-slate-200/80 bg-white/95 shadow-[0_24px_60px_rgba(15,23,42,0.08)] backdrop-blur-md max-lg:mb-8 sm:h-[580px] lg:col-span-7"
+          className="relative isolate h-[500px] min-w-0 overflow-hidden rounded-3xl border border-slate-200/80 bg-white/95 shadow-[0_24px_60px_rgba(15,23,42,0.08)] backdrop-blur-md max-lg:mb-8 sm:h-[580px] lg:col-span-7 lg:h-[clamp(580px,49vw,628px)]"
         >
           <ModelErrorBoundary>
             <Suspense

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { AnimatePresence, MotionConfig, motion, type Variants } from 'framer-motion';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AnimatePresence, MotionConfig, motion, useReducedMotion, type Variants } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
 import { useCampus } from '../context/CampusContext';
 import { EraSwitch } from './EraSwitch';
@@ -12,7 +12,10 @@ const NAV_ITEMS = [
 ] as const;
 
 const UNDERLINE_SPRING = { type: 'spring', stiffness: 420, damping: 26, mass: 0.6 } as const;
-const MD_QUERY = '(min-width: 768px)';
+const SM_QUERY = '(min-width: 640px)';
+const BLOOM_FIRST_DELAY_MS = 800;
+const BLOOM_PERIOD_MS = 6000;
+const BLOOM_OPEN_MS = 2600;
 
 const underlineVariants: Variants = {
   rest: { scaleX: 0, transition: { duration: 0.18, ease: 'easeIn' } },
@@ -31,9 +34,40 @@ function scrollToSection(id: string): void {
 export function Header() {
   const { era, setEra } = useCampus();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [bloom, setBloom] = useState(false);
+  const reduceMotion = useReducedMotion();
+  const firstRunRef = useRef(true);
 
   useEffect(() => {
-    const query = window.matchMedia(MD_QUERY);
+    if (reduceMotion) {
+      setBloom(false);
+      return undefined;
+    }
+    const timers: number[] = [];
+    let interval: number | undefined;
+    const playOnce = () => {
+      setBloom(true);
+      timers.push(window.setTimeout(() => setBloom(false), BLOOM_OPEN_MS));
+    };
+    const startDelay = firstRunRef.current ? BLOOM_FIRST_DELAY_MS : 0;
+    timers.push(
+      window.setTimeout(() => {
+        firstRunRef.current = false;
+        playOnce();
+        interval = window.setInterval(playOnce, BLOOM_PERIOD_MS);
+      }, startDelay),
+    );
+    return () => {
+      timers.forEach((id) => window.clearTimeout(id));
+      if (interval !== undefined) {
+        window.clearInterval(interval);
+      }
+      setBloom(false);
+    };
+  }, [era, reduceMotion]);
+
+  useEffect(() => {
+    const query = window.matchMedia(SM_QUERY);
     const onChange = (event: MediaQueryListEvent) => {
       if (event.matches) {
         setMenuOpen(false);
@@ -67,7 +101,7 @@ export function Header() {
         <div className="relative">
           <div
             data-header-capsule
-            className="relative mx-auto mt-4 flex h-16 max-w-7xl items-center justify-between gap-3 rounded-2xl border border-slate-200/70 bg-white/80 px-3.5 shadow-[0_8px_30px_rgba(15,23,42,0.04)] backdrop-blur-xl sm:px-5 md:gap-2 lg:gap-4"
+            className="relative mx-auto mt-4 grid h-16 max-w-7xl grid-cols-[1fr_auto] items-center gap-3 rounded-2xl border border-slate-200/70 bg-white/80 px-3.5 shadow-[0_8px_30px_rgba(15,23,42,0.04)] backdrop-blur-xl sm:grid-cols-[1fr_auto_1fr] sm:px-5 lg:gap-4"
           >
             <div
               aria-hidden="true"
@@ -88,13 +122,14 @@ export function Header() {
               href="#top"
               aria-label="Кампус Уфы 2026 — 2050: в начало страницы"
               initial="rest"
+              animate={bloom ? 'bloom' : 'rest'}
               whileHover="hover"
               whileFocus="hover"
               whileTap={{ scale: 0.97 }}
-              className="relative flex shrink-0 items-center gap-2.5 rounded-lg"
+              className="relative flex shrink-0 items-center gap-2.5 justify-self-start rounded-lg"
             >
               <KuraiLogo />
-              <span className="flex flex-col leading-none">
+              <span className="flex flex-col leading-none max-md:hidden">
                 <span className="text-[15px] font-bold tracking-tight text-slate-900">КАМПУС УФЫ</span>
                 <span className="font-mono mt-1.5 text-[10.5px] font-medium tracking-[0.06em] text-slate-500">
                   2026 — 2050
@@ -105,7 +140,7 @@ export function Header() {
             <nav
               data-desktop-nav
               aria-label="Разделы сайта"
-              className="relative hidden items-center md:flex md:gap-0 lg:gap-1"
+              className="relative hidden items-center justify-self-center sm:flex sm:gap-0 lg:gap-1"
             >
               {NAV_ITEMS.map((item) => (
                 <motion.a
@@ -134,8 +169,8 @@ export function Header() {
               ))}
             </nav>
 
-            <div className="flex items-center gap-2">
-              <div data-desktop-era className="hidden md:block">
+            <div className="flex items-center gap-1.5 justify-self-end sm:gap-2">
+              <div data-era-bar>
                 <EraSwitch era={era} onChange={setEra} idSuffix="bar" />
               </div>
 
@@ -147,7 +182,7 @@ export function Header() {
                 aria-controls="mobile-menu"
                 whileTap={{ scale: 0.92 }}
                 onClick={() => setMenuOpen((value) => !value)}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-700 transition-colors duration-200 hover:bg-slate-100 md:hidden"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-700 transition-colors duration-200 hover:bg-slate-100 sm:hidden"
               >
                 {menuOpen ? <X size={20} strokeWidth={1.75} /> : <Menu size={20} strokeWidth={1.75} />}
               </motion.button>
@@ -163,7 +198,7 @@ export function Header() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.18, ease: 'easeOut' }}
-                className="absolute inset-x-0 top-full mt-2 rounded-2xl border border-slate-200/70 bg-white/90 p-3 shadow-[0_8px_30px_rgba(15,23,42,0.08)] backdrop-blur-xl md:hidden"
+                className="absolute inset-x-0 top-full mt-2 rounded-2xl border border-slate-200/70 bg-white/90 p-3 shadow-[0_8px_30px_rgba(15,23,42,0.08)] backdrop-blur-xl sm:hidden"
               >
                 <nav aria-label="Разделы сайта" className="flex flex-col">
                   {NAV_ITEMS.map((item) => (
@@ -181,9 +216,6 @@ export function Header() {
                     </a>
                   ))}
                 </nav>
-                <div className="mt-2 flex justify-center border-t border-slate-200/70 px-1 pt-3">
-                  <EraSwitch era={era} onChange={setEra} idSuffix="menu" />
-                </div>
               </motion.div>
             )}
           </AnimatePresence>

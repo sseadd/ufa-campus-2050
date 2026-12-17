@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+﻿import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
   AnimatePresence,
   MotionConfig,
@@ -116,39 +116,26 @@ export function MartenWidget() {
               exit={{ opacity: 0, y: 8, scale: 0.96, transition: { duration: 0.14, ease: 'easeIn' } }}
               transition={{ type: 'spring', stiffness: 420, damping: 30, mass: 0.8 }}
               style={{ transformOrigin: 'bottom right' }}
-              className="absolute right-0 bottom-full mb-3 w-[min(360px,calc(100vw-2.5rem))] overflow-hidden rounded-2xl border border-slate-200/70 bg-white/90 shadow-[0_24px_60px_-16px_rgba(15,23,42,0.28)] backdrop-blur-xl"
+              className="absolute right-0 bottom-full mb-3 w-[min(340px,calc(100vw-2.5rem))] max-h-[calc(100dvh-11rem)] overflow-y-auto overflow-x-hidden rounded-2xl border border-slate-200/70 bg-white/90 shadow-[0_24px_60px_-16px_rgba(15,23,42,0.28)] backdrop-blur-xl"
             >
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white to-transparent"
               />
 
-              <div className="flex items-start justify-between gap-3 border-b border-slate-200/70 px-4 pt-4 pb-3">
-                <div>
-                  <h2 className="flex items-center gap-2 text-[15px] font-semibold text-slate-900">
-                    <span className="flex size-6 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
-                      <Sparkles size={13} strokeWidth={2.2} aria-hidden="true" />
-                    </span>
-                    Куница Уфы
-                  </h2>
-                  <p className="mt-1 text-[12px] text-slate-500">
-                    Гербовая коллекция · найдено{' '}
-                    <span className="font-mono font-semibold text-slate-800">
-                      {foundMartenCount} из {TOTAL_MARTENS}
-                    </span>
-                  </p>
-                </div>
+              <div className="flex items-center justify-between gap-3 border-b border-slate-200/70 py-2 pr-3 pl-4">
+                <h2 className="text-[14px] font-semibold text-slate-900">Куница Уфы — гербовая коллекция</h2>
                 <button
                   type="button"
                   aria-label="Закрыть коллекцию"
                   onClick={() => setOpen(false)}
-                  className="-mr-1 inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                  className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
                 >
                   <X size={16} strokeWidth={2} aria-hidden="true" />
                 </button>
               </div>
 
-              <div className="flex gap-1 px-4 pt-3" aria-hidden="true">
+              <div className="flex gap-1 px-3.5 pt-2" aria-hidden="true">
                 {MARTEN_EGGS.map((marten) => {
                   const found = foundMartens.includes(marten.id);
                   return (
@@ -162,19 +149,19 @@ export function MartenWidget() {
                 })}
               </div>
 
-              <ul className="flex max-h-[min(54vh,440px)] flex-col gap-2 overflow-y-auto px-4 py-3">
+              <ul className="flex flex-col gap-1 px-3.5 py-2">
                 {MARTEN_EGGS.map((marten, index) => {
                   const found = foundMartens.includes(marten.id);
                   return (
                     <li
                       key={marten.id}
                       data-marten-slot
-                      className={`flex items-start gap-3 rounded-xl border p-2.5 ${
+                      className={`flex items-center gap-2.5 rounded-xl border px-2.5 py-1.5 ${
                         found ? 'border-amber-200 bg-amber-50/70' : 'border-slate-200/80 bg-white/60'
                       }`}
                     >
                       <span
-                        className={`relative flex size-10 shrink-0 items-center justify-center rounded-xl border ${
+                        className={`relative flex size-9 shrink-0 items-center justify-center rounded-xl border ${
                           found
                             ? 'border-amber-300 bg-gradient-to-br from-amber-100 to-amber-200/70'
                             : 'border-dashed border-slate-300 bg-slate-50'
@@ -200,7 +187,7 @@ export function MartenWidget() {
                             </span>
                           )}
                         </p>
-                        <p className="mt-0.5 text-[12.5px] leading-snug text-slate-600">
+                        <p className="text-[12px] leading-[1.3] text-slate-600">
                           {found ? marten.fact : marten.hint}
                         </p>
                       </div>
@@ -209,7 +196,7 @@ export function MartenWidget() {
                 })}
               </ul>
 
-              <div className="border-t border-slate-200/70 bg-white/60 px-4 py-3">
+              <div className="border-t border-slate-200/70 bg-white/60 px-3.5 py-2">
                 {allFound ? (
                   <>
                     <p className="mb-2 flex items-center justify-center gap-1.5 text-[12px] font-semibold text-emerald-700">
@@ -247,7 +234,7 @@ export function MartenWidget() {
                   <button
                     type="button"
                     onClick={handleGoToMap}
-                    className="flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white/80 text-[13px] font-semibold text-slate-700 transition-[background-color,border-color,transform] duration-200 hover:border-slate-300 hover:bg-slate-50 active:scale-[0.98]"
+                    className="flex h-9 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white/80 text-[13px] font-semibold text-slate-700 transition-[background-color,border-color,transform] duration-200 hover:border-slate-300 hover:bg-slate-50 active:scale-[0.98]"
                   >
                     <MapPin size={15} strokeWidth={2} aria-hidden="true" />
                     Искать куниц на 3D-карте

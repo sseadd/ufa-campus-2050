@@ -19,14 +19,18 @@ const RAYS = Array.from({ length: RAY_COUNT }, (_, index) => {
 
 const RAY_SPRING = { type: 'spring', stiffness: 340, damping: 11, mass: 0.7 } as const;
 
+const BLOOM_SPRING = { type: 'spring', stiffness: 90, damping: 14, mass: 1 } as const;
+
 const rayVariants: Variants = {
-  rest: { rotate: 0 },
+  rest: { rotate: 0, transition: { type: 'spring', stiffness: 110, damping: 18 } },
   hover: (offset: number) => ({ rotate: offset * 4.5, transition: RAY_SPRING }),
+  bloom: (offset: number) => ({ rotate: offset * 7, transition: BLOOM_SPRING }),
 };
 
 const umbelletVariants: Variants = {
   rest: { scale: 1 },
   hover: { scale: 1.28, transition: RAY_SPRING },
+  bloom: { scale: 1.3, transition: BLOOM_SPRING },
 };
 
 const SVG_ORIGIN = { transformBox: 'view-box', transformOrigin: `${CENTER_X}px ${CENTER_Y}px` } as const;

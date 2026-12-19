@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "maplibre-gl/dist/maplibre-gl.css";
+@source "./components/CampusMap3D.tsx";
 
 /* Inter и JetBrains Mono: вариативные файлы, латиница и кириллица раздельно (unicode-range). */
 @font-face {

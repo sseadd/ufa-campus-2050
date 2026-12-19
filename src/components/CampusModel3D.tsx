@@ -879,7 +879,7 @@ export default function CampusModel3D({
             setHover(null);
           }}
         />
-        <Landscape winter={winterEnabled} future={future} />
+        <Landscape winter={winterEnabled} future={visible && future} />
         <Towers
           active={selected}
           hover={hover}
@@ -889,7 +889,7 @@ export default function CampusModel3D({
           onHover={setHover}
           onSelect={select}
         />
-        {future && <FutureScene shuttle={shuttle} paused={paused} />}
+        {visible && future && <FutureScene shuttle={shuttle} paused={paused} />}
       </Canvas>
       <div className="pointer-events-none absolute inset-x-3 top-3 z-10 @min-[570px]:inset-x-4 @min-[570px]:top-4">
         <div className="flex min-w-0 items-start justify-between gap-2 @max-[300px]:flex-wrap">

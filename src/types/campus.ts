@@ -90,5 +90,5 @@ export interface CampusState {
 /** Локальный фоллбэк карты (хранится в campusData.ts) */
 export type CampusGeoJson = FeatureCollection<
   Geometry,
-  { id: string; kind: string; name: string; height?: number }
+  { id: string; kind: string; name: string; height?: number; base?: number; floors?: number; restore?: boolean }
 >;

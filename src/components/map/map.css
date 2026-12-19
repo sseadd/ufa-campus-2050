@@ -1,0 +1,90 @@
+/* Hallmark · компонент карты · Architectural Daylight, токены из index.css */
+.campus-map {
+  isolation: isolate;
+  --panel: color-mix(in srgb, var(--color-card) 94%, transparent);
+  --float-shadow: 0 3px 12px -4px color-mix(in srgb, var(--color-ink) 18%, transparent);
+}
+.campus-map .maplibregl-map { position:absolute; font-family:var(--font-sans); }
+.campus-map[data-full="true"], .campus-map[data-expanded="true"] {
+  position:fixed; inset:0; height:100dvh; min-height:0; max-height:none; border:0; border-radius:0; z-index:80;
+}
+html:has(.campus-map[data-expanded="true"]) { overflow-y:hidden; }
+.campus-map button, .map-picker {
+  min-height:44px; cursor:pointer; transition:background-color 160ms, color 160ms, transform 150ms;
+}
+.campus-map button:active { transform:scale(.97); }
+.campus-map button:focus-visible { outline:2px solid var(--accent-ink); outline-offset:-2px; }
+.campus-map button:disabled { color:var(--color-ink-faint); background:var(--color-footer); cursor:default; }
+.map-panel, .map-tools [data-era-switch] {
+  border:1px solid var(--color-border); background:var(--panel); border-radius:16px;
+  box-shadow:var(--float-shadow); backdrop-filter:blur(12px);
+}
+.campus-map:has(.map-guide) .map-panel, .campus-map:has(.map-guide) [data-era-switch] { backdrop-filter:none; }
+.map-tools [data-era-switch] { height:54px; }
+.map-hint { width:310px; pointer-events:none; }
+.map-hint .map-short-help { display:none; }
+.campus-map[data-wheel] .map-hint, .map-picker:focus-within { outline:2px solid var(--accent); }
+.map-presets, .map-actions { width:162px; }
+.map-actions { justify-content:space-between; }
+.map-presets button, .map-actions button, .map-topics button {
+  display:flex; align-items:center; gap:8px; font-size:12px; font-weight:600; border-radius:11px;
+  color:var(--color-ink-muted); padding:0 8px;
+}
+.map-actions button { width:48px; justify-content:center; }
+.map-presets button:hover, .map-actions button:hover, .map-topics button:hover, .map-picker:hover { background:var(--color-footer); color:var(--color-ink); }
+.campus-map button[aria-pressed="true"] { color:var(--accent-ink); background:var(--accent-soft); }
+.map-picker { min-width:162px; justify-content:space-between; }
+.map-guide { font-size:14px; max-height:calc(100% - 132px); overflow:auto; overscroll-behavior:contain; }
+.map-guide-title { min-height:50px; }
+.map-guide-title:hover { color:var(--accent-ink); }
+.map-topics button { min-height:36px; padding-inline:8px; }
+.campus-map .maplibregl-ctrl-bottom-right { right:12px; bottom:12px; }
+.campus-map .maplibregl-ctrl-attrib { font-size:11px; border-radius:10px; }
+.campus-map .maplibregl-ctrl-attrib a { color:var(--color-ink-muted); }
+.campus-map .maplibregl-ctrl-attrib-button { cursor:pointer; background-repeat:no-repeat; background-position:center; }
+.campus-map .maplibregl-ctrl-attrib-button:focus-visible { outline:2px solid var(--accent-ink); }
+.campus-map .maplibregl-ctrl-attrib.maplibregl-compact { box-shadow:var(--float-shadow); }
+.campus-map .maplibregl-ctrl-attrib-inner { line-height:16px; }
+/* При пересечении с картой виджет занимает отведённое место у её нижнего края. */
+#map { position:relative; padding-bottom:108px; }
+[data-marten-widget][data-docked] { position:absolute; top:var(--marten-dock); bottom:auto; }
+@media (max-width:920px) {
+  .map-hint { width:auto; }
+  .map-hint .map-short-help { display:inline; }
+  .map-help { display:none; }
+  .map-guide { width:330px; bottom:48px; }
+}
+@media (max-width:720px), (max-height:520px) {
+  .map-tools { left:10px; right:10px; top:10px; display:grid; grid-template-columns:1fr auto; gap:8px; pointer-events:none; }
+  .map-tools > * { pointer-events:auto; }
+  .map-tools [data-era-switch] { grid-column:1 / -1; justify-self:end; width:min(100%,350px); }
+  .map-tools [data-era-option] { flex:auto; padding-inline:4px; font-size:clamp(10px,3.2vw,13px); gap:4px; }
+  .map-presets { flex-direction:row; justify-self:start; }
+  .map-presets, .map-actions { width:auto; padding:2px; }
+  .map-presets button, .map-actions button { padding:0; width:clamp(38px,11.8vw,46px); justify-content:center; }
+  .map-presets span { display:none; }
+  .map-picker { grid-column:1 / -1; justify-self:end; min-width:0; max-width:100%; }
+  .campus-map { --switch-space:0px; }
+  .campus-map[data-full="true"] { --switch-space:62px; }
+  .map-hint { top:calc(68px + var(--switch-space)); left:10px; padding:8px; font-size:11px; }
+  .map-hint svg, .map-hint .map-short-help { display:none; }
+  .campus-map:has(.map-picker select option:checked:not(:first-child)) .map-hint { top:calc(120px + var(--switch-space)); }
+  .map-guide { width:370px; bottom:60px; max-height:calc(100% - 225px - var(--switch-space)); font-size:13px; }
+  .map-guide-title { position:sticky; top:0; background:var(--color-card); z-index:1; }
+  .map-guide-title span { line-height:1.3; }
+  .map-topics button { min-height:40px; font-size:11.5px; padding-inline:4px; }
+  .campus-map .maplibregl-ctrl-bottom-right { right:2px; bottom:1px; max-width:100%; }
+  .campus-map .maplibregl-ctrl-attrib { font-size:10px; }
+}
+@media (max-width:374px) {
+  .map-tools [data-era-option] svg { display:none; }
+  .map-hint { max-width:124px; }
+}
+@media (max-height:520px) {
+  .campus-map[data-full="true"] .map-hint { display:none; }
+  .campus-map[data-full="true"] .map-guide { max-height:calc(100% - 160px); width:calc(100% - 250px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .campus-map button { transition:none; }
+  .campus-map button:active { transform:none; }
+}

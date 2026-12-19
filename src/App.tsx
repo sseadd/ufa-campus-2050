@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { MapPinned } from 'lucide-react';
 import { AnimatePresence } from 'framer-motion';
 import { CampusProvider, useCampus } from './context/CampusContext';
 import { Header } from './components/Header';
@@ -7,6 +8,7 @@ import { MartenWidget } from './components/MartenWidget';
 import { Preloader } from './components/Preloader';
 
 const SCENE_SETTLE_TIMEOUT_MS = 3500;
+const CampusMap3D = lazy(() => import('./components/CampusMap3D'));
 
 interface AppShellProps {
   isInert?: boolean;
@@ -26,6 +28,25 @@ function AppShell({ isInert = false, allowModel, onModelSettled }: AppShellProps
       <Header />
       <main className="pt-24">
         <HeroSection allowModel={allowModel} onModelSettled={onModelSettled} />
+        <section id="map" className="py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto" aria-labelledby="map-heading" tabIndex={-1}>
+          <div className="mb-7">
+            <div className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 font-mono text-[11px] font-semibold text-accent-ink sm:text-xs">
+              <MapPinned size={16} aria-hidden className="shrink-0" />
+              ГЕОИНФОРМАЦИОННЫЙ ДВОЙНИК · СКЛОН Р. БЕЛОЙ
+            </div>
+            <h2 id="map-heading" className="mt-4 text-[clamp(1.85rem,4vw,3.25rem)] leading-[1.08] font-bold tracking-[-0.045em] text-balance">
+              3D-карта кампуса и городской среды Уфы
+            </h2>
+            <p className="mt-3 max-w-[76ch] text-pretty text-ink-muted sm:text-lg">
+              Сравните квартал в 2026 году с проектом Уфы 2050. Посмотрите, как шаттлы свяжут кампус с набережной, а Эко-мост откроет путь в Забелье.
+            </p>
+          </div>
+          <div className="h-[82vh] max-h-[860px] min-h-[600px]">
+            <Suspense fallback={<div className="grid h-full place-items-center" role="status">Загрузка 3D-карты…</div>}>
+              <CampusMap3D />
+            </Suspense>
+          </div>
+        </section>
       </main>
       <MartenWidget />
     </div>

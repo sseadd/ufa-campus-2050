@@ -1,5 +1,6 @@
 import type {
   CampusGeoJson,
+  Coordinates,
   FutureObject,
   LabInfo,
   MartenEasterEgg,
@@ -8,6 +9,8 @@ import type {
   RouteTrack,
   TowerInfo,
 } from '../types/campus';
+import district from './ufa.geojson?raw';
+import { arc, offset, oval, petal, rectangle } from './mapGeometry';
 
 /** [долгота, широта] — центр кампуса, ул. Заки Валиди, 32/2 */
 export const CAMPUS_CENTER: [number, number] = [55.9255, 54.7186];
@@ -502,65 +505,151 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
   },
 ];
 
-export const CAMPUS_GEOJSON: CampusGeoJson = {
-  type: 'FeatureCollection',
-  features: [
-    {
-      type: 'Feature',
-      id: 'geo-river-belaya',
-      properties: { id: 'geo-river-belaya', kind: 'river', name: 'Река Белая' },
-      geometry: {
-        type: 'LineString',
-        coordinates: [
-          [55.9200, 54.7130],
-          [55.9240, 54.7150],
-          [55.9280, 54.7160],
-        ],
-      },
-    },
-    {
-      type: 'Feature',
-      id: 'geo-street-zaki-validi',
-      properties: { id: 'geo-street-zaki-validi', kind: 'street', name: 'ул. Заки Валиди' },
-      geometry: {
-        type: 'LineString',
-        coordinates: [
-          [55.9230, 54.7200],
-          [55.9255, 54.7186],
-          [55.9280, 54.7178],
-        ],
-      },
-    },
-    ...TOWERS.map((tower) => ({
-      type: 'Feature' as const,
-      id: tower.id,
-      properties: {
-        id: tower.id,
-        kind: 'tower',
-        name: tower.name,
-        height: tower.heightUnits,
-      },
-      geometry: {
-        type: 'Point' as const,
-        coordinates: tower.coordinates,
-      },
-    })),
-    {
-      type: 'Feature',
-      id: IQ_PARK.id,
-      properties: { id: IQ_PARK.id, kind: 'building', name: IQ_PARK.name, height: IQ_PARK.heightUnits },
-      geometry: { type: 'Point', coordinates: IQ_PARK.coordinates },
-    },
-    {
-      type: 'Feature',
-      id: GENOME_CENTER.id,
-      properties: {
-        id: GENOME_CENTER.id,
-        kind: 'building',
-        name: GENOME_CENTER.name,
-        height: GENOME_CENTER.heightUnits,
-      },
-      geometry: { type: 'Point', coordinates: GENOME_CENTER.coordinates },
-    },
-  ],
+// Отдельная привязка макета к кварталу Заки Валиди, 32/2. CAMPUS_CENTER —
+// обзор со стороны памятника Салавату Юлаеву. Поля исходного макета неизменны.
+export const COURT: Coordinates = [55.93503, 54.71902];
+const podium = { id: 'geo-stylobate', name: 'Общественный стилобат', floors: 3 };
+const angles = [0, -37, 37, -77, 77, -124, 124];
+// Условный масштаб: 3,4 единицы «Альфы» соответствуют 105 м на карте.
+const metres = (building: TowerInfo) => building.heightUnits * 105 / TOWERS[0].heightUnits;
+// Уличный фронт и западный торец — по контуру 32/2 из OpenMapTiles.
+// Внутренний уступ и низкую террасу показываем схематично.
+const iqOutline: Coordinates[] = [
+  [55.93523,54.72042], [55.93519,54.72038], [55.93518,54.72033],
+  [55.93525,54.72018], [55.93534,54.72012], [55.93543,54.72011],
+  [55.93574,54.72009], [55.9358,54.7202], [55.93629,54.72013],
+  [55.93627,54.72007], [55.93685,54.71992], [55.93695,54.72015],
+  [55.93661,54.72023], [55.93626,54.7203], [55.93589,54.72036],
+  [55.93553,54.72039], [55.93546,54.72043], [55.93533,54.72044], [55.93523,54.72042],
+];
+const iqTerrace: Coordinates[] = [iqOutline[6], [55.93627,54.71999], iqOutline[9], iqOutline[8], iqOutline[7], iqOutline[6]];
+export const CAMPUS_MASK = {
+  type: 'MultiPolygon' as const,
+  coordinates: [[oval(COURT,81,81,16)], [iqOutline], [rectangle([55.93304,54.71924],45,22,10)]],
 };
+export const MAP_BUILDINGS = [
+  ...TOWERS.map((tower, i) => {
+    const angle = angles[i];
+    const center = offset(COURT, 0, 55, angle);
+    return { ...tower, center, ring: petal(center, angle), height: metres(tower), base: 14, kind: 'tower' };
+  }),
+  { ...IQ_PARK, center: [55.93603, 54.72024] as Coordinates, height: metres(IQ_PARK), base: 0, kind: 'building', ring: iqOutline },
+  { ...GENOME_CENTER, center: [55.93304, 54.71924] as Coordinates, height: metres(GENOME_CENTER), base: 0, kind: 'building',
+    ring: rectangle([55.93304, 54.71924], 43, 20, 10) },
+  { ...podium, center: COURT, height: 14, base: 0, kind: 'podium',
+    ring: [...arc(COURT, 80, -144, 144), ...arc(COURT, 31, 144, -144), offset(COURT, 0, 80, -144)] },
+];
+
+const embankment: Coordinates[] = [[55.92135,54.71817],[55.92381,54.71735],[55.9306,54.71523],
+  [55.93171,54.71498],[55.93325,54.71483],[55.93495,54.7148],[55.93655,54.71453],
+  [55.93767,54.71418],[55.9396,54.71343],[55.94114,54.71317],[55.94307,54.71308]];
+const square: Coordinates = [55.94581,54.73172];
+const zaki: Coordinates[] = [[55.9269,54.72319],[55.92706,54.72217],[55.9273,54.72205],
+  [55.9322,54.72125],[55.93524,54.72071],[55.93819,54.7202],[55.94307,54.71945]];
+const tukaeva: Coordinates[] = [[55.93411,54.71822],[55.93708,54.71777],[55.94307,54.71683]];
+export const SHUTTLE_LOOP: Coordinates[] = [zaki[4], zaki[5], [55.94147,54.72706], [55.94378,54.73182],
+  square, [55.947,54.73151], [55.9425,54.72233], [55.94133,54.71984], [55.93963,54.71737],
+  [55.93898,54.7173], [55.9384,54.71679], [55.93805,54.7154], ...embankment.slice(3,8).reverse(),
+  [55.9313,54.7158], [55.93257,54.71639], [55.93378,54.71751], tukaeva[0],
+  [55.93356,54.71864], [55.934,54.71956], [55.93478,54.71987], zaki[4]];
+
+// Выдержка OpenFreeMap / OpenMapTiles, © OpenStreetMap contributors, ODbL.
+// Снимок 2026-12-14, z14, x10736–10738, y5203–5205. Встроен в сборку.
+export const CAMPUS_GEOJSON: CampusGeoJson = JSON.parse(district);
+const geography = CAMPUS_GEOJSON.features;
+function street(id: string, name: string, coordinates: Coordinates[]) {
+  geography.push({ type: 'Feature', id, properties: { id, kind: 'street', name }, geometry: { type: 'LineString', coordinates } });
+}
+street('geo-street-zaki-validi', 'ул. Заки Валиди', zaki);
+street('geo-street-tukaeva', 'ул. Тукаева', tukaeva);
+street('geo-embankment', 'Набережная', embankment);
+geography.push({ type: 'Feature', id: 'geo-grid', properties: { id: 'geo-grid', kind: 'grid', name: '' },
+  geometry: { type: 'MultiLineString', coordinates: Array.from({ length: 121 }, (_, i) => {
+    const d = (i - 60) * 100;
+    return [[offset(COURT, d, -6000), offset(COURT, d, 6000)], [offset(COURT, -6000, d), offset(COURT, 6000, d)]];
+  }).flat() } });
+for (const { id, kind, name, ring, height, base, floors } of MAP_BUILDINGS) {
+  geography.push({ type: 'Feature', id, properties: { id, kind, name, height, base, floors }, geometry: { type: 'Polygon', coordinates: [ring] } });
+}
+// Внешние стойки и кромка кровли входят в тот же объект при выборе на карте.
+export const BUILDING_DETAILS: CampusGeoJson['features'] = [
+  { type:'Feature', properties:{id:IQ_PARK.id,name:IQ_PARK.name,kind:'terrace',base:0,height:6},
+    geometry:{type:'Polygon',coordinates:[iqTerrace]} },
+  { type:'Feature', properties:{id:IQ_PARK.id,name:IQ_PARK.name,kind:'facade',base:2,height:metres(IQ_PARK)-1},
+    geometry:{type:'Polygon',coordinates:[[
+      ...iqOutline.slice(11,16), [55.93553,54.720409], [55.93589,54.720379], [55.93626,54.720319],
+      [55.93661,54.720249], [55.93695,54.720169], iqOutline[11],
+    ]]} },
+];
+for (const [i, { id, name, base, height, center }] of MAP_BUILDINGS.entries()) {
+  if (i >= TOWERS.length) break;
+  const angle = angles[i];
+  for (const side of [-1,1]) for (const depth of [-17,-5,7]) {
+    const axis = offset(center,side*(10+(depth+19)*2/27),depth,angle);
+    BUILDING_DETAILS.push({ type:'Feature', properties:{id,name,kind:'detail',base,height},
+      geometry:{ type:'Polygon', coordinates:[rectangle(axis,1.35,1.65,angle)] } });
+  }
+  const rim = petal(center,angle);
+  const inside = rim.map(([x,y]) => [center[0]+(x-center[0])*0.88,center[1]+(y-center[1])*0.88]).reverse();
+  BUILDING_DETAILS.push({ type:'Feature', properties:{id,name,kind:'detail',base:height-1,height:height+0.35},
+    geometry:{type:'Polygon',coordinates:[rim,inside]} });
+}
+export const MAP_LABELS: [string, Coordinates][] = [
+  ['Белая', [55.9276,54.71395]], ['Белая', [55.9395,54.71195]], ['Сквер Мустая Карима', square],
+  ['Памятник Салавату Юлаеву', [55.92584,54.71848]], ['УУНиТ', [55.9317,54.72044]],
+  [IQ_PARK.name, [55.9369,54.7211]], [GENOME_CENTER.name, [55.93122,54.7193]],
+];
+
+export const BRIDGE: Coordinates = [55.93235,54.71303];
+export const PAVILION: Coordinates = [55.93495,54.71653];
+const alpha = MAP_BUILDINGS[0];
+export const AIR_CORRIDOR = { from: alpha.center, to: [55.9473,54.7257] as Coordinates, altitude: alpha.height + 4 };
+export const BRIDGE_CABLES: [Coordinates, Coordinates][] = [];
+type Volume = { ring: Coordinates[]; base: number; height: number; color: string };
+export const CITY_2050: Volume[] = [];
+function volume(ring: Coordinates[], base: number, height: number, color: string) {
+  CITY_2050.push({ ring, base, height, color });
+}
+const bridgePoint = (x: number, y: number) => offset(BRIDGE, x, y, 18);
+volume(rectangle(BRIDGE, 17, 438, 18), 18, 22, '#0F766E');
+volume(rectangle(BRIDGE, 13, 438, 18), 22, 22.8, '#ECFDF5');
+volume(rectangle(BRIDGE, 6, 438, 18), 22.8, 24, '#10B981');
+for (const y of [-198, -96, 0, 96, 198]) volume(rectangle(bridgePoint(0,y),14,7,18),0,18,'#94A3B8');
+for (const y of [-96, 96]) {
+  for (const side of [-8, 8]) {
+    const pylon = bridgePoint(side,y);
+    volume(rectangle(pylon,4,6,18), 18, 80, '#047857');
+    for (const span of [-92,-69,-46,-23,23,46,69,92]) BRIDGE_CABLES.push([pylon, bridgePoint(side,y+span)]);
+  }
+  volume(rectangle(bridgePoint(0,y),20,6,18),75,80,'#047857');
+}
+for (let i = -20; i <= 20; i++) volume(oval(bridgePoint(0,i*10),2.7,2.7,8),24,28,'#34D399');
+for (const i of [-1,0,1]) {
+  const terrace = offset(PAVILION,0,i*54,12);
+  const h = 16 + i*6;
+  volume(oval(terrace, 80-i*10, 32),0,h,'#10B981');
+  volume(oval(terrace, 77-i*10, 29),h,h+1.5,'#A7F3D0');
+  volume(oval(terrace, 69-i*10, 24),h+1.5,h+2,'#34D399');
+}
+function dome(center: Coordinates, base: number, radius: number, count: number) {
+  for (let i=0; i<count; i++) {
+    const r = radius * Math.sqrt(1-(i/count)**2);
+    volume(oval(center,r,r),base+i*radius/count,base+(i+1)*radius/count, i%2 ? '#99F6E4' : '#2DD4BF');
+  }
+}
+dome(PAVILION,18,29,12);
+dome(offset(alpha.center,0,7),alpha.height,7,5);
+volume(oval(offset(alpha.center,0,-6),7,7),alpha.height,alpha.height+1,'#047857');
+
+export const CITY_TOPICS = [
+  { title: 'Энергофасады', center: COURT, zoom: 16.7, pitch: 58, bearing: -25,
+    text: 'Панели в остеклении семи башен вырабатывают ток. Цель проекта — покрыть до 65 % расхода электричества в квартале. Зимой выработку ограничивает короткий световой день.' },
+  { title: 'Эко-мост', center: BRIDGE, zoom: 15.6, pitch: 55, bearing: -45,
+    text: 'Зелёная аллея соединит набережную с левым берегом Белой. Из Забелья в кампус можно будет пройти пешком или проехать на велосипеде, без потока автомобилей.' },
+  { title: 'Шаттлы', center: [55.939,54.7218] as Coordinates, zoom: 13.5, pitch: 52, bearing: 19,
+    text: 'От сквера Мустая Карима шаттл идёт к набережной и поднимается к кампусу на улице Заки Валиди. Кольцо поможет тем, кому трудно идти вверх по склону.' },
+  { title: 'Эко-террасы', center: PAVILION, zoom: 16.6, pitch: 57, bearing: -35,
+    text: 'Три террасы задержат ливневый сток на пути к Белой. После биофильтрации вода пойдёт на полив оранжерей квантового павильона. Зимой купол обогреет тепло грунта.' },
+  { title: 'Дрон-порт', center: alpha.center, zoom: 16.8, pitch: 55, bearing: 32,
+    text: 'С крыши «Альфы» дроны доставят образцы в технопарки Уфы. Пунктир показывает направление полёта. Чтобы вибрации не мешали солнечной обсерватории, рейсы и наблюдения разделят по времени.' },
+];

@@ -25,9 +25,10 @@ interface EraSwitchProps {
   era: EraMode;
   onChange: (era: EraMode) => void;
   idSuffix: string;
+  expanded?: boolean;
 }
 
-export function EraSwitch({ era, onChange, idSuffix }: EraSwitchProps) {
+export function EraSwitch({ era, onChange, idSuffix, expanded = false }: EraSwitchProps) {
   return (
     <div
       data-era-switch
@@ -48,7 +49,7 @@ export function EraSwitch({ era, onChange, idSuffix }: EraSwitchProps) {
             type="button"
             role="radio"
             aria-checked={selected}
-            aria-label={`${option.prefix} · ${option.value}`}
+            aria-label={expanded && isFuture ? 'Уфа 2050 · Будущее' : `${option.prefix} · ${option.value}`}
             onClick={() => onChange(option.value)}
             whileTap={{ scale: 0.96 }}
             transition={TAP_SPRING}
@@ -74,7 +75,11 @@ export function EraSwitch({ era, onChange, idSuffix }: EraSwitchProps) {
             >
               <Icon size={15} strokeWidth={2.2} />
             </motion.span>
-            <span className="font-mono">{option.value}</span>
+            <span>
+              {expanded && (isFuture ? 'Уфа ' : 'Сегодня · ')}
+              <span className="font-mono">{option.value}</span>
+              {expanded && isFuture && ' · Будущее'}
+            </span>
           </motion.button>
         );
       })}

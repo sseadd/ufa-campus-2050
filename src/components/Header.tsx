@@ -39,10 +39,7 @@ export function Header() {
   const firstRunRef = useRef(true);
 
   useEffect(() => {
-    if (reduceMotion) {
-      setBloom(false);
-      return undefined;
-    }
+    if (reduceMotion) return undefined;
     const timers: number[] = [];
     let interval: number | undefined;
     const playOnce = () => {

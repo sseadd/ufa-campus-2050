@@ -38,6 +38,29 @@ export function MartenWidget() {
 
   const allFound = foundMartenCount >= TOTAL_MARTENS;
 
+  useEffect(() => {
+    const widget = widgetRef.current;
+    const section = document.getElementById(MAP_SECTION_ID);
+    if (!widget || !section) return;
+    // Когда фиксированная кнопка попадает на карту, закрепляем её под картой.
+    const position = () => {
+      const bounds = section.getBoundingClientRect();
+      const dock = bounds.top + 64 < window.innerHeight && bounds.bottom > window.innerHeight - 84;
+      widget.toggleAttribute('data-docked', dock);
+      if (dock) widget.style.setProperty('--marten-dock', `${bounds.bottom + window.scrollY - 88}px`);
+    };
+    const observer = new ResizeObserver(position);
+    observer.observe(document.body);
+    window.addEventListener('scroll',position,{passive:true});
+    window.addEventListener('resize',position);
+    position();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll',position);
+      window.removeEventListener('resize',position);
+    };
+  },[]);
+
   const prevCountRef = useRef(foundMartenCount);
   useEffect(() => {
     if (foundMartenCount > prevCountRef.current && !reduceMotion) {

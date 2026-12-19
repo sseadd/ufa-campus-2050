@@ -1,7 +1,6 @@
-import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   animate,
-  AnimatePresence,
   motion,
   MotionConfig,
   useReducedMotion,
@@ -129,9 +128,8 @@ function EngineeringReview({
       id="campus-engineering"
       tabIndex={-1}
       aria-labelledby="engineering-heading"
-      initial={{ height: 0, opacity: 0 }}
-      animate={{ height: 'auto', opacity: 1 }}
-      exit={{ height: 0, opacity: 0 }}
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
       transition={{ duration: reduced ? 0 : 0.38, ease: [0.22, 0.74, 0.28, 1] }}
       className="overflow-clip outline-none!"
     >
@@ -291,6 +289,26 @@ interface HeroSectionProps {
   onModelSettled: () => void;
 }
 
+// Фиксируем положение до изменения DOM и восстанавливаем его до отрисовки.
+// Так появление разбора над картой не запускает вторую анимацию высоты страницы.
+class MapScrollAnchor extends Component<{ children: ReactNode; future: boolean }> {
+  getSnapshotBeforeUpdate(previous: Readonly<{ future: boolean }>) {
+    if (previous.future === this.props.future) return null;
+    const section = document.getElementById('map');
+    if (!section) return null;
+    const { top, bottom } = section.getBoundingClientRect();
+    return top < window.innerHeight && bottom > 96 ? { section, top } : null;
+  }
+
+  componentDidUpdate(_: unknown, __: unknown, snapshot: { section: HTMLElement; top: number } | null) {
+    if (!snapshot) return;
+    const delta = snapshot.section.getBoundingClientRect().top - snapshot.top;
+    if (Math.abs(delta) > 0.5) window.scrollBy({ top: delta, behavior: 'instant' });
+  }
+
+  render() { return this.props.children; }
+}
+
 export function HeroSection({ allowModel, onModelSettled }: HeroSectionProps) {
   const { era, toggleEra } = useCampus();
   const reduced = useReducedMotion();
@@ -310,9 +328,13 @@ export function HeroSection({ allowModel, onModelSettled }: HeroSectionProps) {
   );
 
   const previousEra = useRef(era);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (previousEra.current === era) return;
     previousEra.current = era;
+    // Смена эпохи в навигаторе не должна возвращать зрителя на первый экран.
+    const section = document.getElementById('map');
+    const map = section?.getBoundingClientRect();
+    if (document.fullscreenElement || (map && map.top < window.innerHeight && map.bottom > 96)) return;
     const frame = document.getElementById('campus-model')?.getBoundingClientRect();
     if (frame && (frame.bottom < 96 || (future && frame.bottom > window.innerHeight - 76))) {
       const id = requestAnimationFrame(() => scrollTo('campus-model'));
@@ -463,7 +485,7 @@ export function HeroSection({ allowModel, onModelSettled }: HeroSectionProps) {
             )}
           </motion.div>
         </div>
-        <AnimatePresence initial={false}>
+        <MapScrollAnchor future={future}>
           {future && (
             <EngineeringReview
               key="engineering"
@@ -476,7 +498,7 @@ export function HeroSection({ allowModel, onModelSettled }: HeroSectionProps) {
               }}
             />
           )}
-        </AnimatePresence>
+        </MapScrollAnchor>
       </section>
     </MotionConfig>
   );

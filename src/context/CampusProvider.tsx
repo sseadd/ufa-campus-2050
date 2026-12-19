@@ -1,7 +1,5 @@
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useState,
@@ -9,29 +7,11 @@ import {
 } from 'react';
 import type { EraMode, VisualMode } from '../types/campus';
 import { MARTEN_IDS } from '../data/campusData';
+import { CampusContext, type CampusContextValue } from './campusState';
 
 const MARTENS_STORAGE_KEY = 'ufa_campus_martens_v1';
 const LEGACY_MARTENS_STORAGE_KEYS = ['ufa-campus-2050:martens:v1'];
 const MAP_SECTION_ID = 'map';
-
-interface CampusContextValue {
-  era: EraMode;
-  visualMode: VisualMode;
-  foundMartens: string[];
-  winterEnabled: boolean;
-  selectedObjectId: string | null;
-  activeRouteId: string | null;
-  setEra: (era: EraMode) => void;
-  toggleEra: () => void;
-  foundMartenCount: number;
-  findMarten: (id: string) => void;
-  setWinterEnabled: (enabled: boolean) => void;
-  setActiveRouteId: (routeId: string | null) => void;
-  setSelectedObjectId: (objectId: string | null) => void;
-  scrollToObjectOnMap: (objectId: string) => void;
-}
-
-const CampusContext = createContext<CampusContextValue | null>(null);
 
 const MAX_MARTENS = 5;
 
@@ -110,6 +90,7 @@ export function CampusProvider({ children }: { children: ReactNode }) {
   const [foundMartens, setFoundMartens] = useState<string[]>(loadFoundMartens);
   const [winterEnabled, setWinterEnabled] = useState<boolean>(false);
   const [selectedObjectId, setSelectedObjectId] = useState<string | null>(null);
+  const [mapFocusRequest, requestMapFocus] = useState(0);
   const [activeRouteId, setActiveRouteId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -142,6 +123,7 @@ export function CampusProvider({ children }: { children: ReactNode }) {
 
   const scrollToObjectOnMap = useCallback((objectId: string) => {
     setSelectedObjectId(objectId);
+    requestMapFocus((n) => n + 1);
     const section = document.getElementById(MAP_SECTION_ID);
     section?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, []);
@@ -163,6 +145,8 @@ export function CampusProvider({ children }: { children: ReactNode }) {
       setWinterEnabled,
       setActiveRouteId,
       setSelectedObjectId,
+      setSelectedTower: setSelectedObjectId,
+      mapFocusRequest,
       scrollToObjectOnMap,
     }),
     [
@@ -171,6 +155,7 @@ export function CampusProvider({ children }: { children: ReactNode }) {
       foundMartens,
       winterEnabled,
       selectedObjectId,
+      mapFocusRequest,
       activeRouteId,
       setEra,
       toggleEra,
@@ -182,10 +167,3 @@ export function CampusProvider({ children }: { children: ReactNode }) {
   return <CampusContext.Provider value={value}>{children}</CampusContext.Provider>;
 }
 
-export function useCampus(): CampusContextValue {
-  const context = useContext(CampusContext);
-  if (context === null) {
-    throw new Error('useCampus должен вызываться внутри CampusProvider');
-  }
-  return context;
-}

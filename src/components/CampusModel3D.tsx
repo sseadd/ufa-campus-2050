@@ -1,5 +1,6 @@
 import {
   memo,
+  useCallback,
   useEffect,
   useImperativeHandle,
   useLayoutEffect,
@@ -424,7 +425,46 @@ function ContextGuard() {
   return null;
 }
 
-export default function CampusModel3D({ ref }: { ref?: Ref<{ reset: () => void }> }) {
+function SceneReady({ onReady }: { onReady?: () => void }) {
+  const reported = useRef(false);
+  const onReadyRef = useRef(onReady);
+
+  useEffect(() => {
+    onReadyRef.current = onReady;
+  }, [onReady]);
+
+  const report = useCallback(() => {
+    if (reported.current) {
+      return;
+    }
+    reported.current = true;
+    onReadyRef.current?.();
+  }, []);
+
+  useFrame(report);
+
+  // Страховка для кадра, который не придёт при frameloop="never" (карточка вне экрана).
+  useEffect(() => {
+    let innerFrameId = 0;
+    const outerFrameId = window.requestAnimationFrame(() => {
+      innerFrameId = window.requestAnimationFrame(report);
+    });
+    return () => {
+      window.cancelAnimationFrame(outerFrameId);
+      window.cancelAnimationFrame(innerFrameId);
+    };
+  }, [report]);
+
+  return null;
+}
+
+export default function CampusModel3D({
+  ref,
+  onReady,
+}: {
+  ref?: Ref<{ reset: () => void }>;
+  onReady?: () => void;
+}) {
   const { era, winterEnabled } = useCampus();
   const reduced = !!useReducedMotion();
   const container = useRef<HTMLDivElement>(null);
@@ -468,6 +508,7 @@ export default function CampusModel3D({ ref }: { ref?: Ref<{ reset: () => void }
         }}
       >
         <ContextGuard />
+        <SceneReady onReady={onReady} />
         <Studio />
         <CameraRig
           view={view}

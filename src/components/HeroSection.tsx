@@ -45,10 +45,14 @@ function Counter({ value }: { value: number }) {
   );
 }
 
-class ModelErrorBoundary extends Component<{ children: ReactNode }> {
+class ModelErrorBoundary extends Component<{ children: ReactNode; onError?: () => void }> {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
+  }
+
+  componentDidCatch() {
+    this.props.onError?.();
   }
 
   render() {
@@ -79,7 +83,12 @@ class ModelErrorBoundary extends Component<{ children: ReactNode }> {
   }
 }
 
-export function HeroSection() {
+interface HeroSectionProps {
+  allowModel: boolean;
+  onModelSettled: () => void;
+}
+
+export function HeroSection({ allowModel, onModelSettled }: HeroSectionProps) {
   const { era, toggleEra } = useCampus();
   const reduced = useReducedMotion();
   const model = useRef<{ reset: () => void }>(null);
@@ -198,21 +207,23 @@ export function HeroSection() {
           transition={{ duration: reduced ? 0 : 0.5 }}
           className="relative isolate h-[500px] min-w-0 overflow-hidden rounded-3xl border border-slate-200/80 bg-white/95 shadow-[0_24px_60px_rgba(15,23,42,0.08)] backdrop-blur-md max-lg:mb-8 sm:h-[580px] lg:col-span-7 lg:h-[clamp(580px,49vw,628px)]"
         >
-          <ModelErrorBoundary>
-            <Suspense
-              fallback={
-                <div
-                  role="status"
-                  className="flex h-full items-center justify-center gap-2 text-sm text-ink-muted"
-                >
-                  <Box className="text-accent" size={20} />
-                  Загрузка макета…
-                </div>
-              }
-            >
-              <CampusModel3D ref={model} />
-            </Suspense>
-          </ModelErrorBoundary>
+          {allowModel && (
+            <ModelErrorBoundary onError={onModelSettled}>
+              <Suspense
+                fallback={
+                  <div
+                    role="status"
+                    className="flex h-full items-center justify-center gap-2 text-sm text-ink-muted"
+                  >
+                    <Box className="text-accent" size={20} />
+                    Загрузка макета…
+                  </div>
+                }
+              >
+                <CampusModel3D ref={model} onReady={onModelSettled} />
+              </Suspense>
+            </ModelErrorBoundary>
+          )}
         </motion.div>
       </section>
     </MotionConfig>

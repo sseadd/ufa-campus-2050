@@ -1,15 +1,41 @@
-import { Component, lazy, Suspense, useEffect, useRef, type ReactNode } from 'react';
-import { animate, motion, MotionConfig, useReducedMotion, type Variants } from 'framer-motion';
-import { ArrowDown, Box, Building2, FlaskConical, Layers, MapPin, RotateCcw, Scan, Sun } from 'lucide-react';
+import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  animate,
+  AnimatePresence,
+  motion,
+  MotionConfig,
+  useReducedMotion,
+  type Variants,
+} from 'framer-motion';
+import {
+  ArrowDown,
+  ArrowUpRight,
+  Box,
+  Building2,
+  BusFront,
+  FlaskConical,
+  GraduationCap,
+  Layers,
+  MapPin,
+  PanelsTopLeft,
+  Ruler,
+  RotateCcw,
+  Scan,
+  Sprout,
+  Sun,
+  Telescope,
+  Waypoints,
+} from 'lucide-react';
 import { useCampus } from '../context/CampusContext';
-import { TOWERS } from '../data/campusData';
+import { CAMPUS_ENGINEERING, CAMPUS_SHUTTLE, TOWERS, type EngineeringTopic } from '../data/campusData';
+import type { CampusModelHandle } from './CampusModel3D';
 
 const CampusModel3D = lazy(() => import('./CampusModel3D'));
 const facts = [
   { value: 142000, unit: 'м²', label: 'площадь научного кластера', icon: Scan },
   { value: TOWERS.length, unit: 'башен', label: 'ансамбль «Цветок курая»', icon: Building2 },
-  { value: 20, plus: true, unit: 'лабораторий', label: 'резиденты Евразийского НОЦ', icon: FlaskConical },
-  { value: 4300, plus: true, unit: 'мест', label: 'жилые модули и коворкинги', icon: Layers },
+  { value: 20, plus: true, unit: 'лабораторий', label: 'в семиэтажном IQ-парке', icon: FlaskConical },
+  { value: 4300, plus: true, unit: 'мест', label: 'для студентов и учёных', icon: Layers },
 ];
 
 const enter: Variants = {
@@ -83,6 +109,183 @@ class ModelErrorBoundary extends Component<{ children: ReactNode; onError?: () =
   }
 }
 
+const topicIcons = { facades: PanelsTopLeft, bridges: Waypoints, roof: Telescope, terraces: Sprout };
+
+function EngineeringReview({
+  topic,
+  onChange,
+  onInspect,
+  available,
+}: {
+  topic: EngineeringTopic;
+  onChange: (id: EngineeringTopic) => void;
+  onInspect: CampusModelHandle['inspect'];
+  available: boolean;
+}) {
+  const reduced = useReducedMotion();
+  const item = CAMPUS_ENGINEERING.find((entry) => entry.id === topic)!;
+  return (
+    <motion.section
+      id="campus-engineering"
+      tabIndex={-1}
+      aria-labelledby="engineering-heading"
+      initial={{ height: 0, opacity: 0 }}
+      animate={{ height: 'auto', opacity: 1 }}
+      exit={{ height: 0, opacity: 0 }}
+      transition={{ duration: reduced ? 0 : 0.38, ease: [0.22, 0.74, 0.28, 1] }}
+      className="overflow-clip outline-none!"
+    >
+      <div className="min-h-[calc(100svh-8rem)] pt-4 pb-16">
+        <p className="mb-2 text-sm font-semibold text-emerald-700">Авторская концепция модернизации</p>
+        <h2
+          id="engineering-heading"
+          className="text-[clamp(26px,3.3vw,44px)] leading-tight font-semibold tracking-[-0.045em] text-balance"
+        >
+          Архитектура и инженерия кампуса{' '}
+          <span className="font-mono whitespace-nowrap text-emerald-700">· 2050</span>
+        </h2>
+        <div
+          role="tablist"
+          aria-label="Элементы кампуса"
+          className="mt-6 grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-3"
+        >
+          {CAMPUS_ENGINEERING.map(({ id, label }, i) => {
+            const Icon = topicIcons[id];
+            const selected = topic === id;
+            return (
+              <button
+                key={id}
+                id={`tab-${id}`}
+                role="tab"
+                type="button"
+                aria-selected={selected}
+                aria-controls={`panel-${id}`}
+                tabIndex={selected ? 0 : -1}
+                onClick={() => onChange(id)}
+                onKeyDown={(event) => {
+                  const count = CAMPUS_ENGINEERING.length;
+                  const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: count - 1 }[event.key];
+                  if (next === undefined) return;
+                  event.preventDefault();
+                  const target = CAMPUS_ENGINEERING[(next + count) % count].id;
+                  onChange(target);
+                  document.getElementById(`tab-${target}`)?.focus({ preventScroll: true });
+                }}
+                className={`relative flex min-h-14 cursor-pointer flex-wrap items-center gap-x-2 rounded-xl border px-2 py-2 text-left text-xs font-semibold motion-safe:transition-colors sm:px-4 sm:text-sm lg:gap-x-3 lg:py-4 lg:text-base ${selected ? 'border-emerald-600 bg-emerald-50 text-emerald-900' : 'border-border bg-white text-ink-muted hover:border-emerald-400 hover:text-emerald-800'}`}
+              >
+                <span className="font-mono text-xs text-emerald-700">0{i + 1}</span>
+                {label}
+                <Icon size={19} aria-hidden className="ml-auto hidden lg:block" />
+                {selected && (
+                  <motion.span
+                    layoutId="engineering-marker"
+                    className="absolute inset-x-4 bottom-0 h-0.5 bg-emerald-500"
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
+        {CAMPUS_ENGINEERING.map(({ id }) => (
+          <div
+            key={id}
+            role="tabpanel"
+            id={`panel-${id}`}
+            aria-labelledby={`tab-${id}`}
+            hidden={id !== topic}
+            tabIndex={0}
+            className="mt-4 rounded-2xl"
+          >
+            {id === topic && (
+              <motion.div
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: reduced ? 0 : 0.25 }}
+                className="overflow-hidden rounded-2xl border border-border bg-white shadow-(--card-shadow)"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border bg-[linear-gradient(#94a3b812_1px,transparent_1px),linear-gradient(90deg,#94a3b812_1px,transparent_1px)] bg-size-[20px_20px] p-5 lg:px-7 lg:py-6">
+                  <h3 className="text-xl font-semibold tracking-tight sm:text-2xl">{item.title}</h3>
+                  {available && (
+                    <button
+                      type="button"
+                      onClick={() => onInspect(id)}
+                      className="group flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-800 motion-safe:transition-transform active:scale-[0.98]"
+                    >
+                      <Box size={17} aria-hidden /> {item.focus}
+                      <ArrowUpRight
+                        size={16}
+                        aria-hidden
+                        className="motion-safe:transition-transform group-hover:-translate-y-0.5"
+                      />
+                    </button>
+                  )}
+                </div>
+                <div className="grid divide-y divide-border lg:grid-cols-3 lg:divide-x lg:divide-y-0">
+                  {[
+                    { title: 'Инженерное и архитектурное устройство', text: item.structure, icon: Ruler },
+                    { title: 'Какие задачи науки и учёбы решает', text: item.study, icon: GraduationCap },
+                    {
+                      title: 'Измеримый эффект к 2050 году',
+                      text: item.effect,
+                      icon: Scan,
+                      metric: item.metric,
+                    },
+                  ].map(({ title, text, icon: Icon, metric }, index) => (
+                    <motion.div
+                      key={title}
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: reduced ? 0 : 0.24, delay: reduced ? 0 : 0.05 * index }}
+                      className="p-5 lg:p-7"
+                    >
+                      <h4 className="flex items-start gap-3 leading-snug font-semibold tracking-tight text-balance lg:min-h-11">
+                        <Icon size={20} aria-hidden className="mt-0.5 shrink-0 text-emerald-700" />
+                        {title}
+                      </h4>
+                      {metric && (
+                        <div className="mt-4 font-mono text-xl font-bold tracking-tight text-emerald-700">
+                          {metric}
+                        </div>
+                      )}
+                      <p className="mt-3 text-[15px] leading-relaxed text-pretty text-ink-muted">{text}</p>
+                    </motion.div>
+                  ))}
+                </div>
+              </motion.div>
+            )}
+          </div>
+        ))}
+        <button
+          type="button"
+          disabled={!available}
+          onClick={() => onInspect('shuttle')}
+          className="group mt-4 flex w-full items-center gap-4 rounded-2xl border border-border bg-white p-5 text-left shadow-(--card-shadow) enabled:cursor-pointer enabled:hover:border-emerald-500 motion-safe:transition motion-safe:enabled:hover:-translate-y-0.5 lg:px-7"
+        >
+          <BusFront className="hidden shrink-0 text-emerald-700 sm:block" aria-hidden size={26} />
+          <span className="flex flex-1 flex-wrap items-center justify-between gap-3">
+            <span className="basis-full lg:basis-3/4">
+              <strong className="font-semibold">{CAMPUS_SHUTTLE.title}</strong>
+              <span className="mt-1 block text-sm leading-relaxed text-ink-muted">
+                {CAMPUS_SHUTTLE.description}
+              </span>
+            </span>
+            {available && (
+              <span className="flex items-center gap-2 text-sm font-semibold text-emerald-700">
+                К шаттлу на макете{' '}
+                <ArrowUpRight
+                  size={17}
+                  aria-hidden
+                  className="motion-safe:transition-transform group-hover:-translate-y-0.5"
+                />
+              </span>
+            )}
+          </span>
+        </button>
+      </div>
+    </motion.section>
+  );
+}
+
 interface HeroSectionProps {
   allowModel: boolean;
   onModelSettled: () => void;
@@ -91,140 +294,189 @@ interface HeroSectionProps {
 export function HeroSection({ allowModel, onModelSettled }: HeroSectionProps) {
   const { era, toggleEra } = useCampus();
   const reduced = useReducedMotion();
-  const model = useRef<{ reset: () => void }>(null);
+  const model = useRef<CampusModelHandle>(null);
+  const [topic, setTopic] = useState<EngineeringTopic>('facades');
+  const [available, setAvailable] = useState(false);
   const future = era === '2050';
   const EraIcon = future ? RotateCcw : Sun;
 
+  const scrollTo = useCallback(
+    (id: string) => {
+      const target = document.getElementById(id);
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth', block: 'start' });
+    },
+    [reduced],
+  );
+
+  const previousEra = useRef(era);
+  useEffect(() => {
+    if (previousEra.current === era) return;
+    previousEra.current = era;
+    const frame = document.getElementById('campus-model')?.getBoundingClientRect();
+    if (frame && (frame.bottom < 96 || (future && frame.bottom > window.innerHeight - 76))) {
+      const id = requestAnimationFrame(() => scrollTo('campus-model'));
+      return () => cancelAnimationFrame(id);
+    }
+  }, [era, future, scrollTo]);
+
   function launch() {
     const map = document.getElementById('map-section') ?? document.getElementById('map');
-    const target = map ?? document.getElementById('campus-model');
     if (!map) model.current?.reset();
-    target?.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth', block: 'start' });
-    target?.focus({ preventScroll: true });
+    scrollTo(map?.id ?? 'campus-model');
   }
 
   return (
     <MotionConfig reducedMotion="user">
-      <section
-        aria-labelledby="hero-heading"
-        className="mx-auto grid min-h-[86vh] max-w-7xl grid-cols-1 items-center gap-8 px-4 pt-6 pb-16 sm:px-6 lg:grid-cols-12 lg:gap-10"
-      >
-        <motion.div
-          className="@container min-w-0 lg:col-span-5"
-          initial={reduced ? false : 'hidden'}
-          animate="visible"
-          variants={{ visible: { transition: { staggerChildren: 0.075 } } }}
-        >
+      {/* main уже оставляет 96 px под шапкой. Учитываем половину этого отступа здесь. */}
+      <section aria-labelledby="hero-heading" className="mx-auto -mt-12 max-w-7xl px-4 pt-24 pb-12 sm:px-6">
+        <div className="grid min-h-[calc(100svh-9rem)] grid-cols-1 content-start items-start gap-10 pb-24 min-[880px]:grid-cols-[5fr_7fr] min-[880px]:content-center">
           <motion.div
-            variants={enter}
-            className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[clamp(11px,3cqw,12px)] font-medium text-slate-600"
+            className="@container min-w-0"
+            initial={reduced ? false : 'hidden'}
+            animate="visible"
+            variants={{ visible: { transition: { staggerChildren: 0.075 } } }}
           >
-            <MapPin aria-hidden size={15} className="shrink-0 text-accent" />
-            г. Уфа · ул. Заки Валиди — Набережная Белой
-          </motion.div>
-          <motion.h1
-            variants={enter}
-            id="hero-heading"
-            className="mt-5 text-[clamp(32px,11.7cqw,59px)] leading-[1.03] font-[720] tracking-[-0.055em]"
-          >
-            Межвузовский <br />
-            кампус Уфы:{' '}
-            <span className="mt-2 block text-[clamp(24px,8.85cqw,45px)] leading-[1.1] font-[610] tracking-[-0.05em]">
-              навигатор настоящего
-              <br /> и <span className="text-accent-ink">архитектура 2050</span>
-            </span>
-          </motion.h1>
-          <motion.p
-            variants={enter}
-            className="mt-4 max-w-[60ch] text-[clamp(14px,3.15cqw,17px)] leading-[1.55] tracking-[-0.015em] text-pretty text-ink-muted"
-          >
-            Интерактивный 3D-путеводитель по лабораториям Евразийского НОЦ сегодня и объёмная модель
-            эко-квартала будущего
-          </motion.p>
-          <motion.div
-            variants={enter}
-            className="mt-6 grid gap-2.5 text-[clamp(12px,2.85cqw,14px)] font-semibold tracking-[-0.015em] @min-[400px]:grid-cols-2"
-          >
-            <motion.button
-              type="button"
-              onClick={launch}
-              whileHover={{ y: -2 }}
-              whileTap={{ scale: 0.97 }}
-              className="group flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent-ink px-2 text-white shadow-[0_6px_16px_var(--accent-soft)]"
+            <motion.div
+              variants={enter}
+              className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[clamp(11px,3cqw,12px)] font-medium text-slate-600"
             >
-              Запустить 3D-навигатор{' '}
-              <ArrowDown
-                aria-hidden
-                size={17}
-                className="motion-safe:transition-transform motion-safe:group-hover:translate-y-0.5"
-              />
-            </motion.button>
-            <motion.button
-              type="button"
-              onClick={toggleEra}
-              whileHover={{ y: -2 }}
-              whileTap={{ scale: 0.97 }}
-              className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-2 text-slate-800 shadow-xs hover:border-accent"
+              <MapPin aria-hidden size={15} className="shrink-0 text-accent" />
+              г. Уфа · ул. Заки Валиди · Набережная Белой
+            </motion.div>
+            <motion.h1
+              variants={enter}
+              id="hero-heading"
+              className="mt-5 text-[clamp(32px,11.7cqw,59px)] leading-[1.03] font-[720] tracking-[-0.055em]"
             >
-              <EraIcon size={17} aria-hidden className="text-accent-ink" />
-              {future ? 'Вернуться в 2026' : 'Включить горизонт 2050'}
-            </motion.button>
-          </motion.div>
-          <dl className="mt-6 grid grid-cols-2 gap-2.5">
-            {facts.map(({ label, value, plus, unit, icon: Icon }) => (
-              <motion.div
-                key={label}
-                variants={enter}
-                className="flex flex-col-reverse justify-end gap-1.5 rounded-2xl border border-border bg-white p-3 shadow-(--card-shadow) @min-[450px]:px-4 @min-[450px]:py-3.5"
+              Межвузовский <br />
+              кампус Уфы:{' '}
+              <span className="mt-2 block text-[clamp(24px,8.85cqw,45px)] leading-[1.1] font-[610] tracking-[-0.05em]">
+                навигатор настоящего
+                <br /> и <span className="text-accent-ink">архитектура 2050</span>
+              </span>
+            </motion.h1>
+            <motion.p
+              variants={enter}
+              className="mt-4 max-w-[60ch] text-[clamp(14px,3.15cqw,17px)] leading-[1.55] tracking-[-0.015em] text-pretty text-ink-muted"
+            >
+              Выберите башню на 3D-макете «Цветка курая» и сравните её назначение сегодня и в проекте 2050
+              года.
+            </motion.p>
+            <motion.div
+              variants={enter}
+              className="mt-6 grid gap-2.5 text-[clamp(12px,2.85cqw,14px)] font-semibold tracking-[-0.015em] @min-[400px]:grid-cols-2"
+            >
+              <motion.button
+                type="button"
+                onClick={launch}
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.97 }}
+                className="group flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent-ink px-2 text-white shadow-[0_6px_16px_var(--accent-soft)]"
               >
-                <dt className="text-[clamp(11px,2.52cqw,12.5px)] leading-snug tracking-[-0.015em] text-ink-muted">
-                  {label}
-                </dt>
-                <dd className="flex flex-wrap items-baseline gap-x-1.5 text-[clamp(12px,3cqw,15px)] font-medium tracking-tight">
-                  <span className="font-mono text-[clamp(21px,5.6cqw,28px)] leading-tight font-bold tracking-[-0.065em] tabular-nums">
-                    <Counter value={value} />
-                    {plus && '+'}
-                  </span>
-                  {unit}
-                  <Icon
-                    aria-hidden
-                    size={18}
-                    strokeWidth={1.65}
-                    className="ml-auto hidden self-center text-accent @min-[465px]:block"
+                Запустить 3D-навигатор{' '}
+                <ArrowDown
+                  aria-hidden
+                  size={17}
+                  className="motion-safe:transition-transform motion-safe:group-hover:translate-y-0.5"
+                />
+              </motion.button>
+              <motion.button
+                type="button"
+                onClick={toggleEra}
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.97 }}
+                className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-2 text-slate-800 shadow-xs hover:border-accent"
+              >
+                <EraIcon size={17} aria-hidden className="text-accent-ink" />
+                {future ? 'Вернуться в 2026' : 'Включить горизонт 2050'}
+              </motion.button>
+            </motion.div>
+            <dl className="mt-6 grid grid-cols-2 gap-4">
+              {facts.map(({ label, value, plus, unit, icon: Icon }) => (
+                <motion.div
+                  key={label}
+                  variants={enter}
+                  className="flex flex-col-reverse justify-end gap-1.5 rounded-2xl border border-border bg-white p-3 shadow-(--card-shadow) @min-[450px]:px-4 @min-[450px]:py-3.5"
+                >
+                  <dt className="text-[clamp(11px,2.52cqw,12.5px)] leading-snug tracking-[-0.015em] text-ink-muted">
+                    {label}
+                  </dt>
+                  <dd className="flex flex-wrap items-baseline gap-x-1.5 text-[clamp(12px,3cqw,15px)] font-medium tracking-tight">
+                    <span className="font-mono text-[clamp(21px,5.6cqw,28px)] leading-tight font-bold tracking-[-0.065em] tabular-nums">
+                      <Counter value={value} />
+                      {plus && '+'}
+                    </span>
+                    {unit}
+                    <Icon
+                      aria-hidden
+                      size={18}
+                      strokeWidth={1.65}
+                      className="ml-auto hidden self-center text-accent @min-[465px]:block"
+                    />
+                  </dd>
+                </motion.div>
+              ))}
+            </dl>
+          </motion.div>
+          <motion.div
+            id="campus-model"
+            tabIndex={-1}
+            role="region"
+            aria-label="Архитектурный макет кампуса"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: reduced ? 0 : 0.5 }}
+            className="relative isolate h-[clamp(490px,72svh,630px)] min-w-0 overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_24px_60px_rgba(15,23,42,0.08)] outline-none! min-[880px]:h-[clamp(500px,70svh,660px)]"
+          >
+            {allowModel && (
+              <ModelErrorBoundary
+                onError={() => {
+                  setAvailable(false);
+                  onModelSettled();
+                }}
+              >
+                <Suspense
+                  fallback={
+                    <div
+                      role="status"
+                      className="flex h-full items-center justify-center gap-2 text-sm text-ink-muted"
+                    >
+                      <Box className="text-accent" size={20} />
+                      Загрузка макета…
+                    </div>
+                  }
+                >
+                  <CampusModel3D
+                    ref={model}
+                    onReady={() => {
+                      setAvailable(true);
+                      onModelSettled();
+                    }}
+                    onReview={(id) => {
+                      if (id) setTopic(id);
+                      scrollTo('campus-engineering');
+                    }}
                   />
-                </dd>
-              </motion.div>
-            ))}
-          </dl>
-        </motion.div>
-        <motion.div
-          id="campus-model"
-          tabIndex={-1}
-          role="region"
-          aria-label="Архитектурный макет кампуса"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: reduced ? 0 : 0.5 }}
-          className="relative isolate h-[500px] min-w-0 overflow-hidden rounded-3xl border border-slate-200/80 bg-white/95 shadow-[0_24px_60px_rgba(15,23,42,0.08)] backdrop-blur-md max-lg:mb-8 sm:h-[580px] lg:col-span-7 lg:h-[clamp(580px,49vw,628px)]"
-        >
-          {allowModel && (
-            <ModelErrorBoundary onError={onModelSettled}>
-              <Suspense
-                fallback={
-                  <div
-                    role="status"
-                    className="flex h-full items-center justify-center gap-2 text-sm text-ink-muted"
-                  >
-                    <Box className="text-accent" size={20} />
-                    Загрузка макета…
-                  </div>
-                }
-              >
-                <CampusModel3D ref={model} onReady={onModelSettled} />
-              </Suspense>
-            </ModelErrorBoundary>
+                </Suspense>
+              </ModelErrorBoundary>
+            )}
+          </motion.div>
+        </div>
+        <AnimatePresence initial={false}>
+          {future && (
+            <EngineeringReview
+              key="engineering"
+              topic={topic}
+              onChange={setTopic}
+              available={available}
+              onInspect={(id) => {
+                model.current?.inspect(id);
+                scrollTo('campus-model');
+              }}
+            />
           )}
-        </motion.div>
+        </AnimatePresence>
       </section>
     </MotionConfig>
   );

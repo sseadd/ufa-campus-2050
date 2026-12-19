@@ -374,16 +374,14 @@ export function HeroSection({ allowModel, onModelSettled }: HeroSectionProps) {
               Межвузовский <br />
               кампус Уфы:{' '}
               <span className="mt-2 block text-[clamp(24px,8.85cqw,45px)] leading-[1.1] font-[610] tracking-[-0.05em]">
-                навигатор настоящего
-                <br /> и <span className="text-accent-ink">архитектура 2050</span>
+                {future ? <>архитектура <span className="text-accent-ink">2050 года</span></> : <>семь башен<br /><span className="text-accent-ink">«Цветка курая»</span></>}
               </span>
             </motion.h1>
             <motion.p
               variants={enter}
               className="mt-4 max-w-[60ch] text-[clamp(14px,3.15cqw,17px)] leading-[1.55] tracking-[-0.015em] text-pretty text-ink-muted"
             >
-              Выберите башню на 3D-макете «Цветка курая» и сравните её назначение сегодня и в проекте 2050
-              года.
+              {future ? 'Выберите башню на макете и узнайте, как изменятся её фасады, кровля и связи с соседними корпусами.' : 'Выберите башню на 3D-макете, чтобы узнать её высоту и научный профиль. На карте можно пройти от IQ-парка к мастерским и лабораториям.'}
             </motion.p>
             <motion.div
               variants={enter}
@@ -411,7 +409,7 @@ export function HeroSection({ allowModel, onModelSettled }: HeroSectionProps) {
                 className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-2 text-slate-800 shadow-xs hover:border-accent"
               >
                 <EraIcon size={17} aria-hidden className="text-accent-ink" />
-                {future ? 'Вернуться в 2026' : 'Включить горизонт 2050'}
+                {future ? 'Вернуться в 2026' : 'Заглянуть в будущее'}
               </motion.button>
             </motion.div>
             <dl className="mt-6 grid grid-cols-2 gap-4">

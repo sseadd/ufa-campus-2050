@@ -34,6 +34,7 @@ export interface LabInfo {
 }
 
 export interface RouteStop {
+  pathIndex?: number;
   buildingId: string;
   title: string;
 }

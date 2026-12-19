@@ -205,7 +205,7 @@ function TowerOutline({ petal, accent, reduced }: { petal: Petal; accent: string
 function Towers({ active, hover, winter, future, reduced, onHover, onSelect }: TowerProps) {
   const shape = useMemo(() => buildTowers(), []);
   useOwnedGeometry(shape);
-  const accent = future ? '#10B981' : '#2563EB';
+  const accent = winter ? '#0284C7' : future ? '#10B981' : '#2563EB';
   const energy = useRef<MeshBasicMaterial>(null);
   useFrame(({ invalidate }, dt) => {
     const band = energy.current;
@@ -271,7 +271,7 @@ function Towers({ active, hover, winter, future, reduced, onHover, onSelect }: T
       <mesh geometry={shape.energy}>
         <meshBasicMaterial
           ref={energy}
-          color="#10B981"
+          color={winter ? '#F59E0B' : '#10B981'}
           transparent
           opacity={0}
           depthWrite={false}
@@ -843,6 +843,8 @@ export default function CampusModel3D({
   return (
     <div
       ref={container}
+      id="tower" tabIndex={-1}
+      onFocus={event => { if (event.target === event.currentTarget) select(petals[0]); }}
       className="@container relative h-full bg-[linear-gradient(160deg,#eff6fc_0%,#fff_57%,#f1f6fa_100%)]"
       onWheelCapture={(event) => {
         // Колесо прокручивает страницу; с Ctrl или при жесте масштабирования работает OrbitControls.

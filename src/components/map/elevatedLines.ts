@@ -3,10 +3,10 @@ import { AIR_CORRIDOR, BRIDGE_CABLES } from '../../data/campusData';
 
 // Обычный line в MapLibre лежит на земле. Для вант и пунктира используем
 // матрицу той же камеры и глубину сцены, без второго Canvas или WebGL-контекста.
-export function elevatedLines(progress: () => number): CustomLayerInterface {
+export function elevatedLines(progress: () => number, hubs: number[][], winter: () => boolean): CustomLayerInterface {
   const cables = BRIDGE_CABLES.map(([a, b]) => [MercatorCoordinate.fromLngLat(a, 78), MercatorCoordinate.fromLngLat(b, 22)]);
   const start = MercatorCoordinate.fromLngLat(AIR_CORRIDOR.from, AIR_CORRIDOR.altitude);
-  const end = MercatorCoordinate.fromLngLat(AIR_CORRIDOR.to, AIR_CORRIDOR.altitude + 34);
+  const end = MercatorCoordinate.fromLngLat(AIR_CORRIDOR.to, AIR_CORRIDOR.landing);
   const dashes = 34;
   const vertices = new Float32Array((cables.length * 2 + dashes * 6) * 4);
   let program: WebGLProgram;
@@ -39,7 +39,7 @@ export function elevatedLines(progress: () => number): CustomLayerInterface {
     },
     render(gl, { defaultProjectionData: { mainMatrix: matrix } }) {
       const p = progress();
-      if (!p) return;
+      if (!p) { hubs.length = 0; return; }
       // Сначала проекция в двойной точности, затем компактный буфер clip-координат.
       let n = 0;
       function vertex(x: number, y: number, z: number) {
@@ -48,12 +48,16 @@ export function elevatedLines(progress: () => number): CustomLayerInterface {
       for (const cable of cables) for (const v of cable) vertex(v.x, v.y, v.z*p);
       const first = n / 4;
       function dash(t: number) {
-        vertex(start.x+(end.x-start.x)*t, start.y+(end.y-start.y)*t, start.z+(end.z-start.z)*t);
+        vertex(start.x+(end.x-start.x)*t, start.y+(end.y-start.y)*t, start.z+(end.z-start.z)*t + start.z*t*(1-t));
       }
       for (let i=0; i<dashes*p; i++) {
         const a = n;
         dash(i/dashes);
-        dash(Math.min(p,(i+0.62)/dashes));
+        dash(Math.min(p,i===dashes-1 ? 1 : (i+0.62)/dashes));
+        if (i===0 || i===dashes-1) {
+          const k = i===0 ? a : a+4;
+          hubs[Number(i>0)] = [(1+vertices[k]/vertices[k+3])/2,(1-vertices[k+1]/vertices[k+3])/2];
+        }
         const dx = (vertices[a+4]/vertices[a+7]-vertices[a]/vertices[a+3])*gl.drawingBufferWidth;
         const dy = (vertices[a+5]/vertices[a+7]-vertices[a+1]/vertices[a+3])*gl.drawingBufferHeight;
         const width = 3 * Math.min(devicePixelRatio,1.5) / (Math.hypot(dx,dy) || 1);
@@ -71,9 +75,11 @@ export function elevatedLines(progress: () => number): CustomLayerInterface {
       gl.bindVertexArray(array);
       gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
       gl.bufferSubData(gl.ARRAY_BUFFER,0,vertices,0,n);
-      gl.uniform4f(color,0.03*p,0.36*p,0.35*p,p);
+      if (winter()) gl.uniform4f(color,0.01*p,0.52*p,0.78*p,p);
+      else gl.uniform4f(color,0.03*p,0.36*p,0.35*p,p);
       gl.drawArrays(gl.LINES,0,first);
-      gl.uniform4f(color,0.01*p,0.43*p,0.59*p,p);
+      if (winter()) gl.uniform4f(color,0.96*p,0.62*p,0.04*p,p);
+      else gl.uniform4f(color,0.016*p,0.47*p,0.34*p,p);
       gl.drawArrays(gl.TRIANGLES,first,n/4-first);
       gl.bindVertexArray(null);
     },

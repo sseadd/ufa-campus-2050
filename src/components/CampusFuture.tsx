@@ -2,17 +2,19 @@ import { memo, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { CatmullRomCurve3, Color, Group, InstancedMesh, MathUtils, Object3D, Vector3 } from 'three';
 import { perimeter, petals, ROOF, TAU } from './campusGeometry';
+import { useCampus } from '../context/CampusContext';
 
 const ring = [...petals].sort((a, b) => a.angle - b.angle);
 const alpha = petals[0];
 
 const Galleries = memo(function Galleries() {
+  const {winterEnabled} = useCampus();
   const glazing = useRef<InstancedMesh>(null);
   const slabs = useRef<InstancedMesh>(null);
   useLayoutEffect(() => {
     const bridge = new Object3D();
     const glass = glazing.current!, decks = slabs.current!;
-    const silver = new Color('#f1f5f9'), emerald = new Color('#10B981');
+    const silver = new Color('#f1f5f9'), trim = new Color(winterEnabled ? '#F59E0B' : '#10B981');
     ring.slice(1).forEach((end, i) => {
       const start = ring[i];
       const dx = end.x - start.x, dz = end.z - start.z;
@@ -28,12 +30,12 @@ const Galleries = memo(function Galleries() {
         bridge.position.y = 1.01 + j * 0.18;
         bridge.updateMatrix();
         decks.setMatrixAt(i * 2 + j, bridge.matrix);
-        decks.setColorAt(i * 2 + j, j ? silver : emerald);
+        decks.setColorAt(i * 2 + j, j ? silver : trim);
       }
     });
     glass.instanceMatrix.needsUpdate = decks.instanceMatrix.needsUpdate = true;
     if (decks.instanceColor) decks.instanceColor.needsUpdate = true;
-  }, []);
+  }, [winterEnabled]);
   return (
     <>
       <instancedMesh ref={glazing} args={[undefined, undefined, ring.length - 1]}>
@@ -49,6 +51,7 @@ const Galleries = memo(function Galleries() {
 });
 
 function ShuttleLoop({ paused }: { paused: boolean }) {
+  const accent = useCampus().winterEnabled ? '#0284C7' : '#10B981';
   const track = useMemo(
     () =>
       new CatmullRomCurve3(
@@ -73,7 +76,7 @@ function ShuttleLoop({ paused }: { paused: boolean }) {
     <>
       <mesh>
         <tubeGeometry args={[track, 160, 0.028, 6, true]} />
-        <meshStandardMaterial color="#10B981" emissive="#10B981" emissiveIntensity={0.7} toneMapped={false} />
+        <meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={0.7} toneMapped={false} />
       </mesh>
       <group ref={vehicles}>
         {[0, 1, 2].map((i) => (
@@ -94,6 +97,7 @@ function ShuttleLoop({ paused }: { paused: boolean }) {
 }
 
 function SolarPort({ paused }: { paused: boolean }) {
+  const {winterEnabled} = useCampus();
   const dome = useRef<Group>(null);
   const drone = useRef<Group>(null);
   const time = useRef(0);
@@ -136,7 +140,7 @@ function SolarPort({ paused }: { paused: boolean }) {
             </mesh>
             <mesh position={[0.16, 0.016, 0]} rotation-x={Math.PI / 2}>
               <torusGeometry args={[0.062, 0.011, 5, 16]} />
-              <meshBasicMaterial color="#10B981" />
+              <meshBasicMaterial color={winterEnabled ? '#F59E0B' : '#10B981'} />
             </mesh>
           </group>
         ))}

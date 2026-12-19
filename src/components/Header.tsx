@@ -117,7 +117,7 @@ export function Header() {
 
             <motion.a
               href="#top"
-              aria-label="Кампус Уфы 2026 — 2050: в начало страницы"
+              aria-label="Кампус Уфы: в начало страницы"
               initial="rest"
               animate={bloom ? 'bloom' : 'rest'}
               whileHover="hover"
@@ -129,7 +129,7 @@ export function Header() {
               <span className="flex flex-col leading-none max-md:hidden">
                 <span className="text-[15px] font-bold tracking-tight text-slate-900">КАМПУС УФЫ</span>
                 <span className="font-mono mt-1.5 text-[10.5px] font-medium tracking-[0.06em] text-slate-500">
-                  2026 — 2050
+                  {era}
                 </span>
               </span>
             </motion.a>

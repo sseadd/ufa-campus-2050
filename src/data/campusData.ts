@@ -38,7 +38,7 @@ export const TOWERS: TowerInfo[] = [
     heightUnits: 3.4,
     profile: 'Высотная доминанта комплекса; междисциплинарный хаб и смотровая обсерватория',
     universities: [],
-    schoolPrograms: [],
+    schoolPrograms: ['На макете сравните высоту «Альфы» с остальными шестью башнями.'],
     future2050: 'Под куполом наблюдают Солнце и сверяют освещённость с выработкой фасадов. Соседняя площадка принимает дроны с образцами. Дальше образцы передают по крытым галереям.',
     coordinates: [55.9258, 54.7192],
   },
@@ -71,7 +71,7 @@ export const TOWERS: TowerInfo[] = [
     heightUnits: 2.47,
     profile: 'Экология, геоинформатика, климат и устойчивое развитие',
     universities: [],
-    schoolPrograms: [],
+    schoolPrograms: ['Изучите на карте рельеф склона и проследите путь дождевой воды к Белой.'],
     future2050: 'Экологи наносят на карту температуру озеленённых и открытых участков фасада. Вместе с коллегами из «Менделеева» проверяют, где растения снижают нагрев стекла без потери выработки.',
     coordinates: [55.9266, 54.7172],
   },
@@ -104,7 +104,7 @@ export const TOWERS: TowerInfo[] = [
     heightUnits: 1.2,
     profile: 'Открытые лектории, проектные мастерские и образовательные программы для школьников',
     universities: [],
-    schoolPrograms: [],
+    schoolPrograms: ['В мастерской можно собрать макет фасада и сравнить освещённость у окон.'],
     future2050: 'Школьники проходят по галерее до «Авиценны» и отмечают, где растения затеняют окна. В мастерской сравнивают замеры освещённости с выработкой панелей и собирают макет фасада.',
     coordinates: [55.9242, 54.7170],
   },
@@ -173,20 +173,20 @@ export const IQ_PARK: TowerInfo = {
   profile: 'Семиэтажный корпус первой очереди: более 20 молодёжных лабораторий',
   universities: ['УУНиТ', 'БГМУ', 'УГНТУ', 'БГПУ'],
   schoolPrograms: [],
-  future2050: 'Сохраняет роль научного центра первой очереди',
+  future2050: 'Кольцо электро-шаттлов свяжет улицу Заки Валиди со сквером Мустая Карима и набережной Белой.',
   coordinates: [55.9255, 54.7186],
 };
 
 export const GENOME_CENTER: TowerInfo = {
   id: 'genome-center',
   name: 'Геномный центр',
-  floors: 0,
+  floors: 5,
   heightUnits: 0.8,
-  profile: 'Исследования в области генетики и биомедицины',
+  profile: 'Ул. Заки Валиди, 32/2Б. Здесь изучают генетику и биомедицину.',
   universities: [],
   schoolPrograms: [],
-  future2050: 'Развитие персонализированной терапии и цифрового здравоохранения',
-  coordinates: [55.9247, 54.7196],
+  future2050: 'Для экспресс-доставки образцов проект предусматривает дрон-порт на крыше «Альфы» и воздушный коридор к БГМУ.',
+  coordinates: [55.933053, 54.719264],
 };
 
 export const LABS: LabInfo[] = [
@@ -272,31 +272,38 @@ export const LABS: LabInfo[] = [
   },
 ];
 
+export const COURT: Coordinates = [55.93503, 54.71902];
+// Пешие подходы к корпусам в метрах от центра стилобата. Общие остановки
+// используют одну точку; длины маршрутов округлены до десятых километра.
+const walk = (x: number, y: number) => offset(COURT,x,y);
+const iqStop: Coordinates = [55.9362781,54.7202933];
+// Южный вход 32/2Б и метка организации на Яндекс Картах.
+const genomeStop: Coordinates = [55.9330179,54.71914901];
+const uasStop = walk(88,68);
 export const ROUTES: RouteTrack[] = [
   {
     id: 'route-architecture',
-    title: 'Архитектура будущего',
+    title: 'Архитектура 2050',
     interest: 'Городская среда и архитектура',
-    description: 'Обход ансамбля «Цветка курая» от башни «Альфа» к башне «Циолковский».',
+    description: 'Сравните энергофасады «Альфы», «Менделеева» и «Циолковского».',
     distanceKm: 0.6,
     durationMin: 9,
     recommendedFor: 'architect',
     stops: [
       { buildingId: 'tower-alpha', title: 'Башня «Альфа»' },
-      { buildingId: 'tower-mendeleev', title: 'Башня «Менделеев»' },
+      { buildingId: 'tower-mendeleev', title: 'Башня «Менделеев»', pathIndex: 1 },
       { buildingId: 'tower-tsiolkovsky', title: 'Башня «Циолковский»' },
     ],
     path: [
-      [55.9258, 54.7192],
-      [55.9266, 54.7188],
-      [55.9270, 54.7180],
+      walk(0,105), walk(-78,77), walk(-91,35), walk(-93,-55), walk(-72,-94),
+      walk(45,-104), walk(100,-68), walk(104,10), uasStop,
     ],
   },
   {
     id: 'route-uas',
-    title: 'Небо над кампусом',
+    title: 'БАС и робототехника',
     interest: 'Беспилотные авиационные системы',
-    description: 'Маршрут от IQ-парка к башне «Циолковский», где работают центр БАС и лаборатория мягкой робототехники.',
+    description: 'Из IQ-парка в «Циолковский»: центр БАС и лаборатория мягкой робототехники.',
     distanceKm: 0.4,
     durationMin: 6,
     recommendedFor: 'uas-engineer',
@@ -305,15 +312,14 @@ export const ROUTES: RouteTrack[] = [
       { buildingId: 'tower-tsiolkovsky', title: 'Башня «Циолковский»' },
     ],
     path: [
-      [55.9255, 54.7186],
-      [55.9270, 54.7180],
+      iqStop, walk(86,164), walk(-36,184), walk(-46,108), walk(88,96), uasStop,
     ],
   },
   {
     id: 'route-berloga',
-    title: 'Мастерская «Берлоги»',
+    title: 'Разработка игр «Берлога»',
     interest: 'Видеоигры и робототехника',
-    description: 'Маршрут от IQ-парка, где находится «Берлога», к башне «Аристотель» с проектными мастерскими.',
+    description: 'От национальной киберфизической платформы в IQ-парке к проектным мастерским «Аристотеля».',
     distanceKm: 0.5,
     durationMin: 7,
     recommendedFor: 'berloga-developer',
@@ -322,15 +328,14 @@ export const ROUTES: RouteTrack[] = [
       { buildingId: 'tower-aristotle', title: 'Башня «Аристотель»' },
     ],
     path: [
-      [55.9255, 54.7186],
-      [55.9242, 54.7170],
+      iqStop, walk(86,164), walk(208,144), walk(217,-52), walk(95,-68),
     ],
   },
   {
     id: 'route-bio',
-    title: 'Биомедицина и геном',
+    title: 'Биоинженерия и геномика',
     interest: 'Биоинженерия и генетика',
-    description: 'Маршрут от Геномного центра к башне «Авиценна», где работает БГМУ.',
+    description: 'От Геномного центра к лабораториям биоинженерии БГМУ в «Авиценне».',
     distanceKm: 0.4,
     durationMin: 6,
     recommendedFor: 'bioengineer',
@@ -339,8 +344,8 @@ export const ROUTES: RouteTrack[] = [
       { buildingId: 'tower-avicenna', title: 'Башня «Авиценна»' },
     ],
     path: [
-      [55.9247, 54.7196],
-      [55.9258, 54.7166],
+      genomeStop, walk(-131,0), walk(-96,-10), walk(-86,-59), walk(-55,-91),
+      walk(40,-97), walk(88,-62), walk(92,17),
     ],
   },
 ];
@@ -383,45 +388,46 @@ export const FUTURE_OBJECTS: FutureObject[] = [
     kind: 'roof-port',
     title: 'Солнечная обсерватория и дрон-порт экспресс-доставки',
     description: 'Размещаются на крыше башни «Альфа».',
-    coordinates: [55.9258, 54.7192],
+    coordinates: walk(0,55),
   },
 ];
 
+const square: Coordinates = [55.945829,54.731694];
 export const MARTEN_EGGS: MartenEasterEgg[] = [
   {
     id: 'marten-1',
     place: 'Сквер Мустая Карима',
-    hint: 'Куница ждёт там, где кампус соседствует со сквером.',
+    hint: 'К северо-востоку от кампуса найдите сквер с памятником поэту Мустаю Кариму.',
     fact: 'Куница изображена на историческом гербе Уфы, утверждённом в 1782 году.',
-    coordinates: [55.9240, 54.7200],
+    coordinates: square,
   },
   {
     id: 'marten-2',
-    place: 'Памятник Салавату Юлаеву',
-    hint: 'Ищите у памятника башкирскому герою рядом с кампусом.',
-    fact: 'Памятник Салавату Юлаеву находится рядом с кампусом.',
-    coordinates: [55.9232, 54.7195],
+    place: IQ_PARK.name,
+    hint: 'У входа в семиэтажный IQ-парк со стороны улицы Заки Валиди.',
+    fact: 'В Уфе родилась «Берлога» — национальная проектная школа, где школьники создают полезные видеоигры и роботов.',
+    coordinates: iqStop,
   },
   {
     id: 'marten-3',
-    place: 'Корпуса УУНиТ',
-    hint: 'Куница спряталась у корпусов одного из вузов-резидентов.',
-    fact: 'УУНиТ — Уфимский университет науки и технологий, вуз-резидент кампуса.',
-    coordinates: [55.9262, 54.7178],
+    place: `Двор у башни «${TOWERS[0].name}»`,
+    hint: 'Загляните во двор у самой высокой башни.',
+    fact: 'Семь башен кампуса повторяют соцветие курая. В проекте у самого высокого «лепестка» 29 этажей, у самого низкого — 10.',
+    coordinates: COURT,
   },
   {
     id: 'marten-4',
-    place: 'Стилобат «Цветка курая»',
-    hint: 'Ищите куницу на трёхэтажном общественном стилобате.',
-    fact: 'Соцветие курая из семи лепестков — главный национальный символ Башкортостана.',
-    coordinates: [55.9256, 54.7182],
+    place: GENOME_CENTER.name,
+    hint: 'Найдите южный фасад корпуса 32/2Б между спортзалом УУНиТ и башнями.',
+    fact: 'В первой очереди уфимского кампуса соседствуют генетика и мягкая робототехника. В одном IQ-парке более 20 молодёжных лабораторий.',
+    coordinates: [55.932955,54.719166],
   },
   {
     id: 'marten-5',
-    place: 'Набережная реки Белой',
-    hint: 'Последняя куница ждёт у реки. Будет сюрприз',
-    fact: 'Река Белая протекает через Уфу; кампус расположен на склоне над ней.',
-    coordinates: [55.9228, 54.7160],
+    place: 'Склон к реке Белой',
+    hint: 'От двора башен двигайтесь на юг к Белой. Остановитесь на склоне над набережной.',
+    fact: 'Перепад высот над Белой архитекторы использовали для трёхэтажного основания кампуса. На его кровле запроектированы зелёные площадки.',
+    coordinates: walk(0,-348),
   },
 ];
 
@@ -507,7 +513,6 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
 
 // Отдельная привязка макета к кварталу Заки Валиди, 32/2. CAMPUS_CENTER —
 // обзор со стороны памятника Салавату Юлаеву. Поля исходного макета неизменны.
-export const COURT: Coordinates = [55.93503, 54.71902];
 const podium = { id: 'geo-stylobate', name: 'Общественный стилобат', floors: 3 };
 const angles = [0, -37, 37, -77, 77, -124, 124];
 // Условный масштаб: 3,4 единицы «Альфы» соответствуют 105 м на карте.
@@ -522,10 +527,25 @@ const iqOutline: Coordinates[] = [
   [55.93661,54.72023], [55.93626,54.7203], [55.93589,54.72036],
   [55.93553,54.72039], [55.93546,54.72043], [55.93533,54.72044], [55.93523,54.72042],
 ];
+const IQ_CENTER: Coordinates = [55.93603, 54.72024];
 const iqTerrace: Coordinates[] = [iqOutline[6], [55.93627,54.71999], iqOutline[9], iqOutline[8], iqOutline[7], iqOutline[6]];
+// Заки Валиди, 32/2Б: внешний контур OSM way 95809524. Выемка двора
+// со стороны спортзала реконструирована по плану, в OSM её нет.
+const genomeOutline: Coordinates[] = [
+  [55.9326999,54.7192051], [55.9327054,54.7191885], [55.9327238,54.7191811],
+  [55.9332956,54.7191186], [55.9333206,54.7191208], [55.9333317,54.7191324],
+  [55.9333761,54.7192679], [55.9333717,54.7192825], [55.9333438,54.7192923],
+  [55.933235,54.719304], [55.933215,54.719297], [55.933196,54.719239],
+  [55.933178,54.719222], [55.93315,54.719214], [55.933116,54.719213],
+  [55.932962,54.71923], [55.932929,54.71924], [55.932907,54.719254],
+  [55.9329,54.719272], [55.932918,54.719328], [55.932907,54.71934],
+  [55.9327832,54.7193535], [55.9327579,54.7193517], [55.9327437,54.7193389],
+  [55.9326999,54.7192051],
+];
+export const CAMPUS_GEOJSON: CampusGeoJson = JSON.parse(district);
 export const CAMPUS_MASK = {
   type: 'MultiPolygon' as const,
-  coordinates: [[oval(COURT,81,81,16)], [iqOutline], [rectangle([55.93304,54.71924],45,22,10)]],
+  coordinates: [[oval(COURT,81,81,16)], [iqOutline], [genomeOutline]],
 };
 export const MAP_BUILDINGS = [
   ...TOWERS.map((tower, i) => {
@@ -533,9 +553,8 @@ export const MAP_BUILDINGS = [
     const center = offset(COURT, 0, 55, angle);
     return { ...tower, center, ring: petal(center, angle), height: metres(tower), base: 14, kind: 'tower' };
   }),
-  { ...IQ_PARK, center: [55.93603, 54.72024] as Coordinates, height: metres(IQ_PARK), base: 0, kind: 'building', ring: iqOutline },
-  { ...GENOME_CENTER, center: [55.93304, 54.71924] as Coordinates, height: metres(GENOME_CENTER), base: 0, kind: 'building',
-    ring: rectangle([55.93304, 54.71924], 43, 20, 10) },
+  { ...IQ_PARK, center: IQ_CENTER, height: metres(IQ_PARK), base: 0, kind: 'building', ring: iqOutline },
+  { ...GENOME_CENTER, center: GENOME_CENTER.coordinates, height: 20, base: 0, kind: 'building', ring: genomeOutline },
   { ...podium, center: COURT, height: 14, base: 0, kind: 'podium',
     ring: [...arc(COURT, 80, -144, 144), ...arc(COURT, 31, 144, -144), offset(COURT, 0, 80, -144)] },
 ];
@@ -543,7 +562,6 @@ export const MAP_BUILDINGS = [
 const embankment: Coordinates[] = [[55.92135,54.71817],[55.92381,54.71735],[55.9306,54.71523],
   [55.93171,54.71498],[55.93325,54.71483],[55.93495,54.7148],[55.93655,54.71453],
   [55.93767,54.71418],[55.9396,54.71343],[55.94114,54.71317],[55.94307,54.71308]];
-const square: Coordinates = [55.94581,54.73172];
 const zaki: Coordinates[] = [[55.9269,54.72319],[55.92706,54.72217],[55.9273,54.72205],
   [55.9322,54.72125],[55.93524,54.72071],[55.93819,54.7202],[55.94307,54.71945]];
 const tukaeva: Coordinates[] = [[55.93411,54.71822],[55.93708,54.71777],[55.94307,54.71683]];
@@ -555,7 +573,6 @@ export const SHUTTLE_LOOP: Coordinates[] = [zaki[4], zaki[5], [55.94147,54.72706
 
 // Выдержка OpenFreeMap / OpenMapTiles, © OpenStreetMap contributors, ODbL.
 // Снимок 2026-12-14, z14, x10736–10738, y5203–5205. Встроен в сборку.
-export const CAMPUS_GEOJSON: CampusGeoJson = JSON.parse(district);
 const geography = CAMPUS_GEOJSON.features;
 function street(id: string, name: string, coordinates: Coordinates[]) {
   geography.push({ type: 'Feature', id, properties: { id, kind: 'street', name }, geometry: { type: 'LineString', coordinates } });
@@ -595,15 +612,17 @@ for (const [i, { id, name, base, height, center }] of MAP_BUILDINGS.entries()) {
     geometry:{type:'Polygon',coordinates:[rim,inside]} });
 }
 export const MAP_LABELS: [string, Coordinates][] = [
-  ['Белая', [55.9276,54.71395]], ['Белая', [55.9395,54.71195]], ['Сквер Мустая Карима', square],
+  ['Белая', [55.9276,54.71395]], ['Белая', [55.9395,54.71195]], ['Сквер Мустая Карима', offset(square,0,48)],
   ['Памятник Салавату Юлаеву', [55.92584,54.71848]], ['УУНиТ', [55.9317,54.72044]],
-  [IQ_PARK.name, [55.9369,54.7211]], [GENOME_CENTER.name, [55.93122,54.7193]],
+  [IQ_PARK.name, IQ_CENTER], [GENOME_CENTER.name, GENOME_CENTER.coordinates],
 ];
 
 export const BRIDGE: Coordinates = [55.93235,54.71303];
 export const PAVILION: Coordinates = [55.93495,54.71653];
 const alpha = MAP_BUILDINGS[0];
-export const AIR_CORRIDOR = { from: alpha.center, to: [55.9473,54.7257] as Coordinates, altitude: alpha.height + 4 };
+// OpenMapTiles, poi: Башкирский государственный медицинский университет, корпус № 1.
+export const AIR_CORRIDOR = { from: alpha.center, to: [55.9444535,54.7210976] as Coordinates, altitude: alpha.height + 4, landing: 24 };
+export const AIR_HUBS = [`Дрон-порт · Башня ${alpha.name}`, 'Биомед-хаб БГМУ'];
 export const BRIDGE_CABLES: [Coordinates, Coordinates][] = [];
 type Volume = { ring: Coordinates[]; base: number; height: number; color: string };
 export const CITY_2050: Volume[] = [];
@@ -651,5 +670,5 @@ export const CITY_TOPICS = [
   { title: 'Эко-террасы', center: PAVILION, zoom: 16.6, pitch: 57, bearing: -35,
     text: 'Три террасы задержат ливневый сток на пути к Белой. После биофильтрации вода пойдёт на полив оранжерей квантового павильона. Зимой купол обогреет тепло грунта.' },
   { title: 'Дрон-порт', center: alpha.center, zoom: 16.8, pitch: 55, bearing: 32,
-    text: 'С крыши «Альфы» дроны доставят образцы в технопарки Уфы. Пунктир показывает направление полёта. Чтобы вибрации не мешали солнечной обсерватории, рейсы и наблюдения разделят по времени.' },
+    text: 'С крыши «Альфы» дроны доставят образцы в корпус № 1 БГМУ у улиц Ленина и Пушкина. Рейсы и наблюдения в обсерватории разделят по времени.' },
 ];

@@ -6,6 +6,7 @@ import { Header } from './components/Header';
 import { HeroSection } from './components/HeroSection';
 import { MartenWidget } from './components/MartenWidget';
 import { Preloader } from './components/Preloader';
+import { WinterOverlay } from './components/WinterOverlay';
 
 const SCENE_SETTLE_TIMEOUT_MS = 3500;
 const CampusMap3D = lazy(() => import('./components/CampusMap3D'));
@@ -17,11 +18,12 @@ interface AppShellProps {
 }
 
 function AppShell({ isInert = false, allowModel, onModelSettled }: AppShellProps) {
-  const { visualMode } = useCampus();
+  const { visualMode, era, winterEnabled } = useCampus();
 
   useEffect(() => {
     document.documentElement.setAttribute('data-era', visualMode);
-  }, [visualMode]);
+    document.title = `Кампус ${era} · Уфа`;
+  }, [visualMode,era]);
 
   return (
     <div id="top" inert={isInert || undefined} className="min-h-screen text-[#0F172A]">
@@ -38,16 +40,17 @@ function AppShell({ isInert = false, allowModel, onModelSettled }: AppShellProps
               3D-карта кампуса и городской среды Уфы
             </h2>
             <p className="mt-3 max-w-[76ch] text-pretty text-ink-muted sm:text-lg">
-              Сравните квартал в 2026 году с проектом Уфы 2050. Посмотрите, как шаттлы свяжут кампус с набережной, а Эко-мост откроет путь в Забелье.
+              {era==='2050' ? 'Посмотрите, как шаттлы свяжут кампус с набережной, а Эко-мост откроет путь в Забелье.' : 'Выберите маршрут или нажмите на корпус, чтобы узнать о лабораториях и программах для школьников.'}
             </p>
           </div>
-          <div className="h-[82vh] max-h-[860px] min-h-[600px]">
+          <div className="h-[clamp(470px,100svh-204px,860px)]">
             <Suspense fallback={<div className="grid h-full place-items-center" role="status">Загрузка 3D-карты…</div>}>
               <CampusMap3D />
             </Suspense>
           </div>
         </section>
       </main>
+      {winterEnabled && <WinterOverlay />}
       <MartenWidget />
     </div>
   );

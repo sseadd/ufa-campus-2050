@@ -14,13 +14,6 @@ const ERA_OPTIONS: ReadonlyArray<{
 const CAPSULE_SPRING = { type: 'spring', stiffness: 460, damping: 30, mass: 0.7 } as const;
 const TAP_SPRING = { type: 'spring', stiffness: 520, damping: 32 } as const;
 
-const CAPSULE_CLASS: Record<EraMode, string> = {
-  '2026':
-    'bg-[linear-gradient(135deg,#3B82F6_0%,#2563EB_48%,#1D4ED8_100%)] shadow-[0_6px_18px_-4px_rgba(37,99,235,0.6),inset_0_1px_0_rgba(255,255,255,0.32)]',
-  '2050':
-    'bg-[linear-gradient(135deg,#34D399_0%,#10B981_48%,#047857_100%)] shadow-[0_6px_18px_-4px_rgba(16,185,129,0.65),inset_0_1px_0_rgba(255,255,255,0.35)]',
-};
-
 interface EraSwitchProps {
   era: EraMode;
   onChange: (era: EraMode) => void;
@@ -62,7 +55,7 @@ export function EraSwitch({ era, onChange, idSuffix, expanded = false }: EraSwit
                 data-era-capsule
                 layoutId={`era-capsule-${idSuffix}`}
                 transition={CAPSULE_SPRING}
-                className={`absolute inset-0 -z-10 rounded-[11px] ${CAPSULE_CLASS[option.value]}`}
+                className="absolute inset-0 -z-10 rounded-[11px]"
               />
             )}
             <motion.span

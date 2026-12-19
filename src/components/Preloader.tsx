@@ -274,7 +274,7 @@ export function Preloader({ sceneSettled, onIntroComplete, onComplete }: Preload
             </span>{' '}
             <span className="mx-1 text-[clamp(18px,4vw,24px)] text-slate-400">·</span>{' '}
             <span className="font-mono text-[clamp(11px,2.6vw,13px)] font-medium tracking-[0.04em] text-slate-500">
-              2026 — 2050
+              Уфа · 2026
             </span>
           </motion.p>
 

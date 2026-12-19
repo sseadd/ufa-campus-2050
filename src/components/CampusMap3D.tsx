@@ -1,9 +1,11 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Building2, ChevronDown, ChevronUp, Crosshair, Flower2, LandPlot, Layers,
-  Maximize2, Minimize2, Minus, Mouse, Pause, Play, Plus, Waves } from 'lucide-react';
+  Maximize2, Minimize2, Minus, Mouse, Pause, Play, Plus, Route, Waves } from 'lucide-react';
 import { useCampus } from '../context/CampusContext';
-import { BRIDGE, CITY_TOPICS, COURT, MAP_BUILDINGS } from '../data/campusData';
+import { AIR_CORRIDOR, BRIDGE, CITY_TOPICS, COURT, MAP_BUILDINGS, MARTEN_EGGS, ROUTES } from '../data/campusData';
+import { MapMarkers } from './map/MapMarkers';
+import { MapCard, Walks } from './map/MapCards';
 import type { Coordinates } from '../types/campus';
 import { EraSwitch } from './EraSwitch';
 import { buildingLabel, createMap, type Building, type MapStatus } from './map/mapController';
@@ -22,25 +24,63 @@ export default function CampusMap3D() {
   const container = useRef<HTMLDivElement>(null);
   const tip = useRef<HTMLDivElement>(null);
   const control = useRef<ReturnType<typeof createMap> | null>(null);
-  const { era, setEra, selectedObjectId, setSelectedTower, setSelectedObjectId, mapFocusRequest } = useCampus();
+  const { era, setEra, selectedObjectId, setSelectedObjectId, mapFocusRequest, activeRouteId, setActiveRouteId,
+    foundMartens, findMarten, setWinterEnabled, winterEnabled } = useCampus();
   const future = era === '2050';
   const reduced = !!useReducedMotion();
   const [status,setStatus] = useState<MapStatus>('loading');
   const [full,setFull] = useState(false);
   const [view,setView] = useState('');
   const [topic,setTopic] = useState(0);
-  const [folded,setFolded] = useState(false);
+  const [openPanel,setPanel] = useState<'city'|'walks'|null>(()=>window.innerWidth>860 ? 'walks' : null);
+  const panel = !future && openPanel==='city' ? 'walks' : openPanel;
+  const [unlock,setUnlock] = useState(false);
+  const tracks = ROUTES.filter(r=>future || r.id!=='route-architecture');
+  const route = tracks.find(r=>r.id===activeRouteId);
+  const egg = MARTEN_EGGS.find(e=>e.id===selectedObjectId);
+  const folded = panel===null;
   const [paused,setPaused] = useState(false);
   const [attempt,setAttempt] = useState(0);
   const selected = MAP_BUILDINGS.find(b => b.id === selectedObjectId);
   const ready = status === 'online' || status === 'local';
-  const pick = useEffectEvent((building: Building) => {
+  function pickId(id:string) {
     setView('');
-    if (selectedObjectId === building.id) control.current?.select(building.id);
-    else if (building.kind === 'tower') setSelectedTower(building.id);
-    else setSelectedObjectId(building.id);
-    if (frame.current && frame.current.clientWidth < 710) setFolded(true);
+    const marten = MARTEN_EGGS.find(e=>e.id===id);
+    if (marten) {
+      const last = !foundMartens.includes(id) && foundMartens.length===MARTEN_EGGS.length-1;
+      setUnlock(last);
+      findMarten(id);
+      if (last) setWinterEnabled(true);
+    } else if (selectedObjectId === id) control.current?.select(id);
+    setSelectedObjectId(id);
+  }
+  const pick = useEffectEvent((building: Building) => pickId(building.id));
+  function choose(id:string|null) {
+    setSelectedObjectId(null);
+    setView('');
+    setPanel('walks');
+    setActiveRouteId(id);
+    if (route && route.id===id) requestAnimationFrame(()=>control.current?.fit(route.path));
+    if (!id) control.current?.map.easeTo({...views[0],duration:reduced ? 0 : 700});
+  }
+  const locateMarten = useEffectEvent(() => {
+    const target = MARTEN_EGGS.find(e=>!foundMartens.includes(e.id)) ?? MARTEN_EGGS[0];
+    setSelectedObjectId(null);
+    setActiveRouteId(null);
+    setPanel(null);
+    setView('');
+    control.current?.map.flyTo({center:target.coordinates,zoom:16,pitch:52,bearing:-18,duration:reduced ? 0 : 1150});
   });
+
+  useEffect(() => {
+    const locate = () => locateMarten();
+    window.addEventListener('campus:search-marten',locate);
+    return () => window.removeEventListener('campus:search-marten',locate);
+  },[]);
+
+  useEffect(() => {
+    if (!future && activeRouteId==='route-architecture') setActiveRouteId(null);
+  },[future,activeRouteId,setActiveRouteId]);
 
   useEffect(() => {
     const host = frame.current!;
@@ -61,7 +101,8 @@ export default function CampusMap3D() {
     };
   },[attempt]);
 
-  useEffect(() => { control.current?.configure(future,paused,reduced); },[attempt,future,paused,reduced]);
+  useEffect(() => { control.current?.configure(future,paused,reduced,winterEnabled); },[attempt,future,paused,reduced,winterEnabled]);
+  useEffect(() => { control.current?.route(route?.path); },[attempt,route]);
   useEffect(() => { control.current?.select(selectedObjectId); },[attempt,selectedObjectId,mapFocusRequest]);
 
   function fly({center,zoom,pitch,bearing}: Camera, name = '') {
@@ -69,11 +110,17 @@ export default function CampusMap3D() {
     if (!map) return;
     setView(name);
     setSelectedObjectId(null);
-    const narrow = map.getContainer().clientWidth < 710;
+    const narrow = map.getContainer().clientWidth <= 860;
     const panorama = zoom <= 15.2;
     const bridge = center === BRIDGE;
     const offset: [number,number] = [future && !folded && !narrow && !panorama ? 72 : 0, panorama ? -10 : bridge ? -30 : 45];
-    if (future && (narrow || panorama)) setFolded(true);
+    if (narrow || panorama) setPanel(null);
+    if (center===AIR_CORRIDOR.from) {
+      setPanel(null);
+      setActiveRouteId(null);
+      requestAnimationFrame(()=>control.current?.fit([AIR_CORRIDOR.from,AIR_CORRIDOR.to],true));
+      return;
+    }
     const camera = {center,zoom,pitch,bearing,offset,duration:reduced ? 0 : 1100};
     map.flyTo(camera);
   }
@@ -85,8 +132,13 @@ export default function CampusMap3D() {
   const entry = CITY_TOPICS[topic];
   const fullLabel = full ? 'Свернуть карту' : 'На весь экран';
   return (
-    <div ref={frame} className="campus-map relative w-full h-[82vh] min-h-[600px] max-h-[860px] rounded-3xl overflow-hidden border border-slate-200 bg-page shadow-sm"
-      role="region" aria-label="Интерактивная карта кампуса" data-status={status} data-full={full}>
+    <div ref={frame} className="campus-map relative w-full h-full rounded-3xl overflow-hidden border border-slate-200 bg-page shadow-sm"
+      role="region" aria-label="Интерактивная карта кампуса" data-status={status} data-full={full}
+      onKeyDown={event=>{
+        if(event.key!=='Escape' || full) return;
+        if (selectedObjectId) setSelectedObjectId(null);
+        else setPanel(null);
+      }}>
       <div ref={container} className="absolute inset-0" />
       <div ref={tip} hidden className="map-tip pointer-events-none absolute top-0 left-0 z-10 rounded-lg bg-ink px-3 py-2 text-xs font-semibold text-white" />
       {!ready && <div role="status" className="absolute inset-0 grid place-content-center gap-4 bg-page px-6 text-center text-sm text-ink-muted">
@@ -96,6 +148,7 @@ export default function CampusMap3D() {
         </> : statusText[status]}
       </div>}
       {ready && <>
+        <MapMarkers control={control} future={future} route={route} found={foundMartens} pick={pickId}/>
         <div className="map-hint map-panel absolute top-4 left-4 z-20 flex items-start gap-2.5 px-3 py-2 text-xs leading-relaxed text-ink-muted">
           <Mouse size={17} className="mt-0.5 shrink-0 text-accent-ink" aria-hidden />
           <div><span role="status" className="font-semibold text-ink">{statusText[status]}</span>
@@ -121,26 +174,30 @@ export default function CampusMap3D() {
           </div>
           <label className="map-picker map-panel relative flex cursor-pointer items-center gap-2 px-3 text-xs font-semibold">
             <Building2 size={16} aria-hidden />{selected ? buildingLabel(selected) : 'Корпуса'}<ChevronDown size={14} aria-hidden />
-            <select className="absolute inset-0 w-full cursor-pointer opacity-0" aria-label="Выбрать корпус" value={selectedObjectId ?? ''}
+            <select className="absolute inset-0 w-full cursor-pointer opacity-0" aria-label="Выбрать корпус" value={selected?.id ?? ''}
               onChange={event => {
-                setView('');
-                if (frame.current && frame.current.clientWidth < 710) setFolded(true);
-                setSelectedObjectId(event.target.value || null);
+                if (event.target.value) pickId(event.target.value);
+                else setSelectedObjectId(null);
               }}>
               <option value="">Все корпуса</option>
               {MAP_BUILDINGS.map(b => <option key={b.id} value={b.id}>{buildingLabel(b)}</option>)}
             </select>
           </label>
         </div>
-        <AnimatePresence>
-          {future && <motion.aside key="city" aria-label="Уфа 2050: Трансформация среды" className="map-guide map-panel absolute bottom-4 left-4 z-20 w-[370px] max-w-[calc(100%-2rem)]"
-            initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} exit={{opacity:0,y:8}} transition={{duration:reduced ? 0 : 0.22}}>
-            <button type="button" aria-expanded={!folded} aria-controls="city-topics" className="map-guide-title flex w-full items-center gap-2 px-3 text-left font-semibold" onClick={() => setFolded(!folded)}>
-              <Layers size={17} className="shrink-0 text-accent-ink" aria-hidden />
-              <span className="grow">Уфа <span className="font-mono">2050</span>: Трансформация среды</span>
-              {folded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+        <aside aria-label="Навигатор кампуса" className="map-guide map-panel absolute bottom-4 left-4 z-20 w-[356px] max-w-[calc(100%-2rem)]">
+          <div className="map-guide-title flex items-center p-1 gap-1">
+            <button type="button" aria-expanded={panel==='walks'} aria-label="Маршруты по интересам" onClick={()=>{
+              setPanel(panel==='walks' ? null : 'walks');
+              if (route && panel!=='walks') {setSelectedObjectId(null);requestAnimationFrame(()=>control.current?.fit(route.path));}
+            }}>
+              <Route size={16}/>{future ? 'Маршруты' : 'Маршруты по интересам'}
+              {panel==='walks' ? <ChevronDown size={14}/> : <ChevronUp size={14}/>}
             </button>
-            <div id="city-topics" hidden={folded} className="border-t border-border px-3 pb-3">
+            {future && <button type="button" aria-expanded={panel==='city'} onClick={()=>setPanel(panel==='city'?null:'city')}><Layers size={16}/>Уфа 2050</button>}
+          </div>
+          {panel==='walks' && <Walks tracks={tracks} route={route} selectedId={selectedObjectId} choose={choose} pick={pickId}/>}
+          {future && panel==='city' && <div id="city-topics" className="border-t border-border px-3 pb-3">
+              <div className="line-key"><span>Кольцо электро-шаттлов</span><span>Коридор БАС</span></div>
               <div className="map-topics flex flex-wrap gap-x-1 py-1" role="group" aria-label="Городские проекты">
                 {CITY_TOPICS.map((item,i) => <button type="button" key={item.title} aria-pressed={topic===i}
                   onClick={() => setTopic(i)}>{item.title}</button>)}
@@ -154,7 +211,13 @@ export default function CampusMap3D() {
                   {paused ? <Play size={16} /> : <Pause size={16} />}
                 </button>}
               </div>
-            </div>
+            </div>}
+        </aside>
+        <AnimatePresence mode="wait">
+          {(selected || egg) && <motion.aside key={selectedObjectId} className="map-card map-panel" aria-label={egg?.place ?? selected?.name}
+            initial={{opacity:0,x:reduced?0:16}} animate={{opacity:1,x:0}} exit={{opacity:0,x:reduced?0:12}} transition={{duration:reduced?0:0.18}}>
+            <MapCard building={selected} egg={egg} unlocked={unlock && winterEnabled}
+              close={()=>setSelectedObjectId(null)} exitFull={async()=>{if(full) await control.current?.fullscreen();}}/>
           </motion.aside>}
         </AnimatePresence>
       </>}

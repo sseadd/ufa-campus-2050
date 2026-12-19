@@ -11,13 +11,13 @@ import { useCampus } from '../context/CampusContext';
 import { MARTEN_EGGS } from '../data/campusData';
 import { MartenGlyphIcon, MartenIllustration } from './MartenIllustration';
 
-const TOTAL_MARTENS = 5;
+const TOTAL_MARTENS = MARTEN_EGGS.length;
 const MAP_SECTION_ID = 'map';
 const RING_RADIUS = 26;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
 function scrollToMap(): void {
-  const target = document.getElementById(MAP_SECTION_ID);
+  const target = document.querySelector('.campus-map') ?? document.getElementById(MAP_SECTION_ID);
   if (target === null) {
     return;
   }
@@ -99,10 +99,12 @@ export function MartenWidget() {
   const handleGoToMap = useCallback(() => {
     setOpen(false);
     scrollToMap();
+    window.dispatchEvent(new Event('campus:search-marten'));
   }, []);
 
   const handleToWinter = useCallback(() => {
     setWinterEnabled(!winterEnabled);
+    setOpen(false);
   }, [setWinterEnabled, winterEnabled]);
 
   return (
@@ -147,7 +149,7 @@ export function MartenWidget() {
                     <span
                       key={marten.id}
                       className={`h-1 flex-1 rounded-full transition-colors duration-300 ${
-                        found ? 'bg-gradient-to-r from-amber-300 to-amber-500' : 'bg-slate-200'
+                        found ? 'bg-accent' : 'bg-slate-200'
                       }`}
                     />
                   );
@@ -162,7 +164,7 @@ export function MartenWidget() {
                       key={marten.id}
                       data-marten-slot
                       className={`flex items-center gap-2.5 rounded-xl border px-2.5 py-1.5 ${
-                        found ? 'border-amber-200 bg-amber-50/70' : 'border-slate-200/80 bg-white/60'
+                        found ? 'border-accent bg-accent-soft' : 'border-slate-200/80 bg-white/60'
                       }`}
                     >
                       <span
@@ -214,7 +216,7 @@ export function MartenWidget() {
                       onClick={handleToWinter}
                       whileHover={{ y: -1 }}
                       whileTap={{ scale: 0.97 }}
-                      className="relative flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-[linear-gradient(120deg,#0EA5E9_0%,#0284C7_45%,#1D4ED8_100%)] px-4 text-[13px] leading-tight font-semibold text-white shadow-[0_10px_24px_-8px_rgba(2,132,199,0.7),inset_0_1px_0_rgba(255,255,255,0.3)] transition-[filter] duration-200 hover:brightness-110 sm:text-sm"
+                      className="relative flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-accent-ink px-4 text-[13px] leading-tight font-semibold text-white hover:brightness-110 sm:text-sm"
                     >
                       <motion.span
                         aria-hidden="true"
@@ -236,7 +238,7 @@ export function MartenWidget() {
                     </motion.button>
                   </>
                 ) : (
-                  <button
+                  <><button
                     type="button"
                     onClick={handleGoToMap}
                     className="flex h-9 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white/80 text-[13px] font-semibold text-slate-700 transition-[background-color,border-color,transform] duration-200 hover:border-slate-300 hover:bg-slate-50 active:scale-[0.98]"
@@ -244,6 +246,10 @@ export function MartenWidget() {
                     <MapPin size={15} strokeWidth={2} aria-hidden="true" />
                     Искать куниц на 3D-карте
                   </button>
+                  <button type="button" data-winter-button aria-pressed={winterEnabled} onClick={handleToWinter}
+                    className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent-soft text-[13px] font-semibold text-accent-ink hover:brightness-95">
+                    <Snowflake size={16} aria-hidden/>{winterEnabled ? 'Выключить новогодний режим' : 'Демо-режим для жюри'}
+                  </button></>
                 )}
               </div>
             </motion.div>

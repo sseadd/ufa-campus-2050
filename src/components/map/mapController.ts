@@ -1,4 +1,5 @@
-import { Map, setWorkerUrl, type MapLayerMouseEvent } from 'maplibre-gl';
+import { LngLatBounds, Map, setWorkerUrl, type MapLayerMouseEvent } from 'maplibre-gl';
+import type { Coordinates } from '../../types/campus';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { CAMPUS_CENTER, COURT, MAP_BUILDINGS } from '../../data/campusData';
 import { daylightStyle, localStyle, setupCampusLayers } from './campusLayers';
@@ -20,7 +21,7 @@ type Handlers = {
 export function createMap(frame: HTMLElement, container: HTMLElement, tooltip: HTMLElement, handlers: Handlers) {
   const map = new Map({
     container, center: CAMPUS_CENTER, zoom:15.35, pitch:54, bearing:-28,
-    maxPitch:70, minZoom:13.5, maxZoom:18.5, maxBounds:[[55.889,54.693],[55.972,54.748]],
+    maxPitch:70, minZoom:12.5, maxZoom:18.5, maxBounds:[[55.889,54.693],[55.972,54.748]],
     pixelRatio:Math.min(window.devicePixelRatio,1.5), scrollZoom:false, cooperativeGestures:true,
     attributionControl:{ compact:true, customAttribution:'<a href="https://maplibre.org/" target="_blank">MapLibre</a>' },
     locale:{ 'Map.Title':'3D-карта кампуса Уфы', 'AttributionControl.ToggleAttribution':'Источники данных',
@@ -39,6 +40,24 @@ export function createMap(frame: HTMLElement, container: HTMLElement, tooltip: H
   const events = new AbortController();
   const {signal} = events;
   let layers: ReturnType<typeof setupCampusLayers> | undefined;
+  const hubs: number[][] = [];
+  let path: Coordinates[] | undefined;
+  function fit(points: Coordinates[], air = false) {
+    framed = true;
+    const bounds = new LngLatBounds();
+    points.forEach(point => bounds.extend(point));
+    const mobile = frame.clientWidth <= 860;
+    const bottom = frame.querySelector<HTMLElement>('.map-guide')?.offsetHeight ?? 0;
+    const top = frame.dataset.full==='true' ? 198 : 136;
+    const padding = mobile ? {left:air?68:36,right:air?68:36,top,bottom:Math.min(container.clientHeight-top-72,bottom+76)}
+      : {left:air ? 140 : 414,right:210,top:110,bottom:120};
+    map.fitBounds(bounds,{padding,pitch:52,bearing:0,maxZoom:air ? 15.5 : 17,duration:reduced ? 0 : 1050});
+  }
+  function route(next?: Coordinates[]) {
+    path = next;
+    layers?.route(path);
+    if (path && layers) fit(path);
+  }
   let offline = false;
   let tileTimer = 0;
   let visible = false;
@@ -52,6 +71,7 @@ export function createMap(frame: HTMLElement, container: HTMLElement, tooltip: H
   let phase = 0;
   let last = 0;
   let paused = false;
+  let winter = false;
   let reduced = false;
   let frameId = 0;
   function stop() {
@@ -81,7 +101,9 @@ export function createMap(frame: HTMLElement, container: HTMLElement, tooltip: H
     }
     schedule();
   }
-  function configure(future: boolean, pause: boolean, reduceMotion: boolean) {
+  function configure(future: boolean, pause: boolean, reduceMotion: boolean, snow: boolean) {
+    if (winter!==snow || +future!==target) layers?.theme(future,snow);
+    winter = snow;
     paused = pause;
     reduced = reduceMotion;
     if (+future !== target) {
@@ -98,7 +120,7 @@ export function createMap(frame: HTMLElement, container: HTMLElement, tooltip: H
     // На узком экране точка обзора у памятника оставляет квартал вне кадра.
     const point = map.project(COURT);
     if (point.x > container.clientWidth - 150 || point.y > container.clientHeight - 150) {
-      map.easeTo({ center:COURT, duration: reduced ? 0 : 950 });
+      map.easeTo({ center:COURT, offset:frame.clientWidth>860 ? [70,0] : [0,0], duration: reduced ? 0 : 950 });
     }
   }
   const observer = new IntersectionObserver(([entry]) => {
@@ -116,8 +138,10 @@ export function createMap(frame: HTMLElement, container: HTMLElement, tooltip: H
     map.setFeatureState({source:'campus',id:building.id},{selected:true});
     if (focus) {
       framed = true;
-      map.easeTo({ center:building.center, zoom:Math.max(16.6,map.getZoom()), pitch:Math.max(45,map.getPitch()),
-        offset:[0,55], duration:reduced ? 0 : 820 });
+      const genome = building.id==='genome-center';
+      map.easeTo({ center:building.center, zoom:Math.max(genome ? 17.5 : 16.6,map.getZoom()),
+        pitch:genome ? 40 : Math.max(45,map.getPitch()), ...(genome && {bearing:10}),
+        offset:frame.clientWidth<=860 ? [0,-54] : [0,55], duration:reduced ? 0 : 820 });
     }
   }
   function leave() {
@@ -213,12 +237,14 @@ export function createMap(frame: HTMLElement, container: HTMLElement, tooltip: H
     clearTimeout(timer);
     // При восстановлении WebGL MapLibre возвращает сериализуемые слои из снимка.
     if (map.getSource('campus')) {
-      for (const id of ['place-names','future-loop','future-shuttles','campus-shadow','campus-buildings','future-city']) {
+      for (const id of ['walk-edge','walk-line','future-air','place-names','future-loop','future-shuttles','campus-shadow','campus-buildings','future-city']) {
         if (map.getLayer(id)) map.removeLayer(id);
       }
-      for (const id of ['places','loop','shuttles','campus','city']) map.removeSource(id);
+      for (const id of ['walk','places','loop','shuttles','campus','city']) map.removeSource(id);
     }
-    layers = setupCampusLayers(map);
+    layers = setupCampusLayers(map,hubs);
+    layers.theme(Boolean(target),winter);
+    if (path) { layers.route(path); if (!framed && !selected) fit(path); }
     // Сам JSON стиля иногда доступен, а TileJSON или тайлы заблокированы.
     // Не оставляем зрителя с одним кварталом на пустой подложке.
     if (!offline) {
@@ -253,7 +279,7 @@ export function createMap(frame: HTMLElement, container: HTMLElement, tooltip: H
   if (!navigator.onLine) fallback();
   else map.setStyle(POSITRON,{diff:false, transformStyle:(_,style) => daylightStyle(style)});
   return {
-    map, configure, select, fullscreen,
+    map, configure, select, fullscreen, route, fit, hubs,
     dispose() {
       events.abort();
       observer.disconnect();

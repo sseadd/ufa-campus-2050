@@ -93,11 +93,11 @@ const movingPoints = (phase: number): FeatureCollection<Point> => ({
   })),
 });
 
-export function setupCampusLayers(map: Map) {
+export function setupCampusLayers(map: Map, hubs: number[][]) {
   map.setLight({ anchor:'viewport', color:'#FFFFFF', intensity:0.45, position:[1.15,210,30] });
   const labels = map.getStyle().layers.find(layer => layer.type === 'symbol')?.id;
   setupDistrict(map,labels);
-  map.addSource('places', { type:'geojson', data:{ type:'FeatureCollection', features:MAP_LABELS.map(([name,coordinates],id) => ({
+  map.addSource('places', { type:'geojson', data:{ type:'FeatureCollection', features:MAP_LABELS.filter(([name])=>!MAP_BUILDINGS.some(b=>b.name===name)).map(([name,coordinates],id) => ({
     type:'Feature', id, properties:{ name }, geometry:{ type:'Point', coordinates },
   })) } });
   map.addLayer({ id:'place-names', source:'places', type:'symbol', layout:{
@@ -123,12 +123,12 @@ export function setupCampusLayers(map: Map) {
     'fill-extrusion-height':['get','height'], 'fill-extrusion-base':['get','base'],
     'fill-extrusion-opacity':0.92,
     'fill-extrusion-color':['case',
-      ['==',['get','kind'],'detail'], ['interpolate',['linear'],['number',['feature-state','growth'],0],0,'#F8FAFC',1,'#10B981'],
-      ['boolean',['feature-state','hover'],false], ['case',['boolean',['feature-state','future'],false],'#34D399','#60A5FA'],
-      ['boolean',['feature-state','selected'],false], ['case',['boolean',['feature-state','future'],false],'#10B981','#2563EB'],
+      ['==',['get','kind'],'detail'], ['interpolate',['linear'],['number',['feature-state','growth'],0],0,'#F8FAFC',1,['case',['boolean',['feature-state','winter'],false],'#F59E0B','#10B981']],
+      ['boolean',['feature-state','selected'],false], ['to-color',['feature-state','accent'],'#2563EB'],
+      ['boolean',['feature-state','hover'],false], ['to-color',['feature-state','accent'],'#2563EB'],
       ['==',['get','kind'],'terrace'],'#86D3B3', ['==',['get','kind'],'facade'],'#67B6E5',
       ['==',['get','kind'],'podium'],'#B1C8D7', ['==',['get','kind'],'building'],'#94B5D3',
-      ['interpolate',['linear'],['number',['feature-state','growth'],0],0,['case',['>', ['get','height'],70],'#BAE6FD','#E0F2FE'],1,'#D1FAE5']],
+      ['interpolate',['linear'],['number',['feature-state','growth'],0],0,['case',['>', ['get','height'],70],'#BAE6FD','#E0F2FE'],1,['case',['boolean',['feature-state','winter'],false],'#E0F2FE','#D1FAE5']]],
   } });
 
   // Общее состояние для всех частей сооружений: смена высот не пересобирает тайлы.
@@ -144,12 +144,35 @@ export function setupCampusLayers(map: Map) {
     'fill-extrusion-base':['*',['get','base'],['number',['feature-state','progress'],0]],
   } });
   let progress = 0;
-  map.addLayer(elevatedLines(() => progress));
+  map.addSource('walk',{type:'geojson',tolerance:0,data:{type:'FeatureCollection',features:[]}});
+  for (const [id,color,width] of [['walk-edge','#DBEAFE',10],['walk-line','#2563EB',5]] as const) {
+    map.addLayer({id,type:'line',source:'walk',layout:{'line-cap':'round','line-join':'round'},
+      paint:{'line-width':width,'line-color':color}});
+  }
+  let winter = false;
+  map.addLayer(elevatedLines(() => progress,hubs,()=>winter));
   const shuttles = map.getSource<GeoJSONSource>('shuttles')!;
   const paint = { validate:false };
   let lastLine = -Infinity;
   let lastProgress = -1;
+  function paintLoop() {
+    map.setPaintProperty('future-loop','line-gradient',['case',['<=',['line-progress'],progress],winter?'#0284C7':'#10B981','transparent'],paint);
+  }
   return {
+    theme(future:boolean,snow:boolean) {
+      winter = snow;
+      const accent = winter ? '#0284C7' : future ? '#10B981' : '#2563EB';
+      map.setPaintProperty('walk-line','line-color',accent);
+      map.setPaintProperty('walk-edge','line-color',winter ? '#BAE6FD' : future ? '#A7F3D0' : '#DBEAFE');
+      map.setPaintProperty('future-shuttles','circle-color',winter ? '#F59E0B' : '#065F46');
+      map.setPaintProperty('future-city','fill-extrusion-color',winter ? ['match',['get','color'],
+        '#047857','#0369A1','#10B981',accent,'#34D399','#BAE6FD','#2DD4BF','#7DD3FC','#0F766E','#075985','#F0F9FF'] : ['get','color']);
+      for (const {id} of MAP_BUILDINGS) map.setFeatureState({source:'campus',id},{accent,winter});
+      paintLoop();
+    },
+    route(path?: Coordinates[]) {
+      void map.getSource<GeoJSONSource>('walk')!.setData(path ? {type:'LineString',coordinates:path} : {type:'FeatureCollection',features:[]});
+    },
     grow(p: number, now: number) {
       progress = p;
       map.setFeatureState({ source:'city', id:'growth' }, { progress:p });
@@ -159,8 +182,8 @@ export function setupCampusLayers(map: Map) {
       if (p!==0 && p!==1 && (now-lastLine < 1000/30-1 || Math.abs(lastProgress-p)<0.001)) return;
       lastLine = now;
       lastProgress = p;
-      for (const {id} of MAP_BUILDINGS) map.setFeatureState({ source:'campus', id }, { growth:p, future:p>=0.5 });
-      map.setPaintProperty('future-loop','line-gradient',['case',['<=',['line-progress'],p],'#059669','transparent'],paint);
+      for (const {id} of MAP_BUILDINGS) map.setFeatureState({ source:'campus', id }, { growth:p });
+      paintLoop();
       map.setPaintProperty('future-loop','line-opacity',p,paint);
       const opacity = Math.min(1, Math.max(0, (p-0.95)*20));
       map.setPaintProperty('future-shuttles','circle-opacity',opacity,paint);

@@ -31,12 +31,10 @@ function useCountUp(target: number, active: boolean, reduced: boolean): number {
   useEffect(() => {
     if (reduced) {
       current.current = target;
-      setDisplay(target);
       return undefined;
     }
     if (!active) {
       current.current = 0;
-      setDisplay(0);
       return undefined;
     }
     const controls = animate(current.current, target, {
@@ -54,7 +52,10 @@ function useCountUp(target: number, active: boolean, reduced: boolean): number {
     return () => controls.stop();
   }, [target, active, reduced]);
 
-  return reduced ? target : display;
+  if (reduced) {
+    return target;
+  }
+  return active ? display : 0;
 }
 
 interface MetricProps {
@@ -98,6 +99,7 @@ function MetricShell({
       initial={reduced ? false : { opacity: 0, y: 18 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
+      whileHover={reduced ? undefined : { y: -3, transition: { duration: 0.18, ease: 'easeOut' } }}
       transition={{
         duration: reduced ? 0 : 0.45,
         ease: EASE,
@@ -550,7 +552,13 @@ export function FutureSimulator() {
       className="mx-auto max-w-7xl scroll-mt-24 px-4 py-16 sm:px-6 lg:px-8"
       aria-labelledby="simulator-heading"
     >
-      <div className="mb-7">
+      <motion.div
+        className="mb-7"
+        initial={reduced ? false : { opacity: 0, y: 18 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.15 }}
+        transition={{ duration: reduced ? 0 : 0.45, ease: EASE }}
+      >
         <div className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 font-mono text-[11px] font-semibold text-accent-ink transition-colors duration-300 sm:text-xs">
           <Sparkles aria-hidden="true" size={16} className="shrink-0" />
           ПУЛЬС РАЗВИТИЯ УФЫ · 2026 → 2050
@@ -568,7 +576,7 @@ export function FutureSimulator() {
               : 'Сегодня работают IQ-парк и Геномный центр, а семь башен готовятся принять резидентов. Пять показателей фиксируют старт, от которого авторский сценарий ведёт Уфу к 2050 году.'}
           </p>
         </div>
-      </div>
+      </motion.div>
 
       <div className="relative rounded-[34px] border border-border bg-card p-3 shadow-(--card-shadow) sm:p-5">
         <SnowCap segments={18} />
@@ -632,7 +640,11 @@ export function FutureSimulator() {
             whileTap={reduced ? undefined : { scale: 0.985 }}
             className="group inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-2 rounded-2xl bg-accent-ink px-5 text-sm font-semibold text-on-accent transition-colors duration-300 hover:bg-accent-strong sm:w-auto"
           >
-            <MapPinned aria-hidden="true" size={17} className="shrink-0" />
+            <MapPinned
+              aria-hidden="true"
+              size={17}
+              className="shrink-0 transition-transform duration-200 ease-out group-hover:-rotate-6 motion-reduce:transform-none"
+            />
             Увидеть трансформацию на 3D-карте
             <ArrowRight
               aria-hidden="true"

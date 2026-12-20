@@ -118,7 +118,7 @@ function LabCard({ lab, index, era, reduced, onShow }: LabCardProps) {
       >
         <GraduationCap aria-hidden="true" size={15} className="shrink-0 text-accent-ink" />
         <span>
-          <strong className="font-semibold text-ink">Школьникам 5–8 кл.</strong> · {content.school}
+          <strong className="font-semibold text-ink">Школьникам</strong> · {content.school}
         </span>
       </p>
 
@@ -127,10 +127,15 @@ function LabCard({ lab, index, era, reduced, onShow }: LabCardProps) {
           type="button"
           data-lab-action
           onClick={onShow}
+          whileHover={reduced ? undefined : { y: -1 }}
           whileTap={reduced ? undefined : { scale: 0.985 }}
           className="group/btn inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-accent-ink px-4 text-sm font-semibold text-on-accent transition-colors duration-300 hover:bg-accent-strong"
         >
-          <MapPin aria-hidden="true" size={16} className="shrink-0" />
+          <MapPin
+            aria-hidden="true"
+            size={16}
+            className="shrink-0 transition-transform duration-200 ease-out group-hover/btn:-translate-y-0.5 motion-reduce:transform-none"
+          />
           Показать на 3D-карте
           <ArrowRight
             aria-hidden="true"
@@ -154,7 +159,13 @@ export function LabsCatalog() {
       className="mx-auto max-w-7xl scroll-mt-24 px-4 py-16 sm:px-6 lg:px-8"
       aria-labelledby="labs-heading"
     >
-      <div className="mb-8">
+      <motion.div
+        className="mb-8"
+        initial={reduced ? false : { opacity: 0, y: 18 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.15 }}
+        transition={{ duration: reduced ? 0 : 0.45, ease: EASE }}
+      >
         <div className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 font-mono text-[11px] font-semibold text-accent-ink transition-colors duration-300 sm:text-xs">
           <FlaskConical aria-hidden="true" size={16} className="shrink-0" />
           06 НАПРАВЛЕНИЙ · {isFuture ? 'ГОРИЗОНТ 2050' : 'СЕГОДНЯ И ПРОЕКТЫ БАШЕН'}
@@ -172,7 +183,7 @@ export function LabsCatalog() {
               : 'Четыре направления уже идут в IQ-парке и Геномном центре, два готовятся в башнях второй очереди. Выберите лабораторию и покажите её на 3D-карте.'}
           </p>
         </div>
-      </div>
+      </motion.div>
 
       <div
         id="labs-grid"

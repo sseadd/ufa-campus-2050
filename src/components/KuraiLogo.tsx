@@ -22,12 +22,12 @@ const SVG_ORIGIN = {
   transformOrigin: `${KURAI_CENTER.x}px ${KURAI_CENTER.y}px`,
 } as const;
 
-export function KuraiLogo() {
+export function KuraiLogo({ className = 'h-10 w-9' }: { className?: string }) {
   return (
     <svg
       data-kurai-logo
       viewBox="0 0 40 48"
-      className="h-10 w-9 shrink-0 overflow-visible text-accent-strong"
+      className={`${className} shrink-0 overflow-visible text-accent-strong`}
       fill="none"
       stroke="currentColor"
       strokeLinecap="round"

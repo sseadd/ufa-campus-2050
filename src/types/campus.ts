@@ -26,6 +26,16 @@ export type TowerId = 'tower-tsiolkovsky' | 'tower-mendeleev' | 'tower-vernadsky
 export type CenterId = 'iq-park' | 'genome-center';
 export type LabStatus = 'active' | 'project';
 export type QuizProfileId = 'architect' | 'uas-engineer' | 'berloga-developer' | 'bioengineer';
+export type ResidentProfileId =
+  | 'games'
+  | 'uas'
+  | 'bio'
+  | 'materials'
+  | 'ai'
+  | 'photonics'
+  | 'architect';
+export type QuizHorizon = 'now' | 'future';
+export type QuizScoreMap = Partial<Record<ResidentProfileId, number>>;
 export type FutureKind = 'eco-bridge' | 'quantum-dome' | 'eco-terraces' | 'shuttle-loop' | 'roof-port';
 
 /** [долгота, широта] — порядок GeoJSON и MapLibre */
@@ -112,10 +122,27 @@ export interface QuizProfile {
   homeTowerId: TowerId;
 }
 
+/** Расширенный профиль для квиза этапа 9: семь научных треков и семь башен. */
+export interface ResidentQuizProfile {
+  id: ResidentProfileId;
+  title: string;
+  track: string;
+  description: string;
+  homeTowerId: TowerId;
+  activeSiteId: CenterId;
+  activeVenue: string;
+  activeDetails: string;
+}
+
 export interface QuizQuestion {
   id: string;
   question: string;
-  options: Array<{ id: string; text: string; profile: QuizProfileId }>;
+  options: Array<{
+    id: string;
+    text: string;
+    scores?: QuizScoreMap;
+    horizon?: QuizHorizon;
+  }>;
 }
 
 export interface CampusState {

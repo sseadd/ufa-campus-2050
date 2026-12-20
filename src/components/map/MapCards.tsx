@@ -60,7 +60,15 @@ export function MapCard({building,egg,unlocked,close,exitFull}: {
       <p>{info?.future2050 ?? 'С кровли стилобата к Белой спускаются каскадные оранжереи с биофильтрацией дождевой воды.'}</p>
       </>}
       {building.id==='tower-alpha' && <a className="mt-3 flex min-h-11 items-center justify-center rounded-xl bg-accent font-semibold text-white" href="#tower"
-        onClick={async event=>{event.preventDefault();await exitFull();location.hash='tower';document.getElementById('tower')?.focus();}}>К разрезу башни</a>}
+        onClick={async event=>{
+          event.preventDefault();
+          await exitFull();
+          const section = document.getElementById('tower');
+          if (!section) return;
+          if (location.hash !== '#tower') history.pushState(null, '', '#tower');
+          section.focus({preventScroll:true});
+          section.firstElementChild?.scrollIntoView({block:'start'});
+        }}>К разрезу башни</a>}
     </>}
   </>;
 }

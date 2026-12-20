@@ -754,60 +754,6 @@ function SceneReady({ onReady }: { onReady?: () => void }) {
   return null;
 }
 
-// При частичной прокрутке макета фиксированный виджет может попасть ровно на ссылку.
-// Уступаем место только на время пересечения, сохраняя доступ к коллекции.
-function useModelClearance(container: RefObject<HTMLDivElement | null>) {
-  useEffect(() => {
-    const root = container.current;
-    const widget = document.querySelector<HTMLElement>('[data-marten-widget]');
-    if (!root || !widget) return;
-    let frame = 0;
-    const place = () => {
-      frame = 0;
-      const control = root.querySelector<HTMLElement>('[data-tower-card], [data-review-link]');
-      const rect = control?.getBoundingClientRect();
-      const bottom = widget.offsetTop + widget.offsetHeight;
-      const overlaps =
-        rect &&
-        rect.right + 8 > widget.offsetLeft &&
-        rect.top < bottom + 8 &&
-        rect.bottom > widget.offsetTop - 8;
-      const shift = overlaps ? Math.ceil(bottom - rect.top + 10) : 0;
-      widget.style.translate = shift ? `0 -${shift}px` : '';
-      // Открытая коллекция остаётся в пределах экрана даже при поднятой кнопке.
-      const dialog = widget.querySelector<HTMLElement>('[data-marten-card]');
-      if (dialog) dialog.style.maxHeight = shift ? `calc(100dvh - 11rem - ${shift}px)` : '';
-    };
-    const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(place);
-    };
-    const resize = new ResizeObserver(schedule);
-    const observeControls = () => {
-      resize.disconnect();
-      resize.observe(root);
-      root
-        .querySelectorAll('[data-tower-card], [data-review-link]')
-        .forEach((node) => resize.observe(node));
-      schedule();
-    };
-    const observer = new MutationObserver(observeControls);
-    observer.observe(root, { childList: true });
-    observer.observe(widget, { childList: true });
-    observeControls();
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule);
-    return () => {
-      observer.disconnect();
-      resize.disconnect();
-      window.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
-      cancelAnimationFrame(frame);
-      widget.style.translate = '';
-      widget.querySelector<HTMLElement>('[data-marten-card]')?.style.removeProperty('max-height');
-    };
-  }, [container]);
-}
-
 export default function CampusModel3D({
   ref,
   onReady,
@@ -820,7 +766,6 @@ export default function CampusModel3D({
   const { era, winterEnabled } = useCampus();
   const reduced = !!useReducedMotion();
   const container = useRef<HTMLDivElement>(null);
-  useModelClearance(container);
   const shuttle = useRef<Object3D | null>(null);
   const visible = useInView(container, { initial: true });
   const [motionOverride, setMotionOverride] = useState<boolean>();
@@ -843,9 +788,9 @@ export default function CampusModel3D({
   return (
     <div
       ref={container}
-      id="tower" tabIndex={-1}
+      tabIndex={-1}
       onFocus={event => { if (event.target === event.currentTarget) select(petals[0]); }}
-      className="@container relative h-full bg-[linear-gradient(160deg,#eff6fc_0%,#fff_57%,#f1f6fa_100%)]"
+      className="@container relative h-full bg-[#F8FAFC]"
       onWheelCapture={(event) => {
         // Колесо прокручивает страницу; с Ctrl или при жесте масштабирования работает OrbitControls.
         if (!event.ctrlKey && !event.metaKey) event.stopPropagation();
@@ -854,7 +799,6 @@ export default function CampusModel3D({
         if (e.key === 'Escape') reset();
       }}
     >
-      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(#789abe12_1px,transparent_1px),linear-gradient(90deg,#789abe12_1px,transparent_1px)] bg-size-[32px_32px] mask-[linear-gradient(to_bottom,#000,transparent_88%)]" />
       <Canvas
         className={`touch-pan-y! ${hover ? 'cursor-pointer' : 'cursor-grab active:cursor-grabbing'}`}
         camera={{ fov: 26, near: 0.35, far: 90, position: [4, 8, 15] }}

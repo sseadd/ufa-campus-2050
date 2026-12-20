@@ -2,6 +2,24 @@ import type { FeatureCollection, Geometry } from 'geojson';
 
 export type EraMode = '2026' | '2050';
 export type VisualMode = EraMode | 'winter';
+export type AlphaLevelId = 'roof' | 'living' | 'labs' | 'stylobate';
+
+export interface AlphaLevelContent {
+  label: string;
+  summary: string;
+  title: string;
+  role: string;
+  equipment: readonly string[];
+  school: string;
+}
+
+export interface AlphaTowerLevel extends AlphaLevelContent {
+  id: AlphaLevelId;
+  floors: readonly [first: number, last: number];
+  elevation: readonly [low: number, high: number];
+  futureContent?: AlphaLevelContent;
+  future2050: string;
+}
 export type UniversityId = 'УУНиТ' | 'БГМУ' | 'УГНТУ' | 'БГПУ';
 export type LabDirection = 'ai-it' | 'uas' | 'biotech' | 'environment';
 export type QuizProfileId = 'architect' | 'uas-engineer' | 'berloga-developer' | 'bioengineer';

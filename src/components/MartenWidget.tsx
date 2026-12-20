@@ -7,6 +7,8 @@ import {
   useReducedMotion,
 } from 'framer-motion';
 import { Check, ChevronUp, MapPin, Snowflake, Sparkles, X } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { useOverlayHost } from './useOverlayHost';
 import { useCampus } from '../context/CampusContext';
 import { MARTEN_EGGS } from '../data/campusData';
 import { MartenGlyphIcon, MartenIllustration } from './MartenIllustration';
@@ -25,7 +27,8 @@ function scrollToMap(): void {
   target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
 }
 
-export function MartenWidget() {
+export function MartenWidget({ className }: { className: string }) {
+  const host = useOverlayHost();
   const { foundMartens, foundMartenCount, winterEnabled, setWinterEnabled } = useCampus();
   const [open, setOpen] = useState(false);
   const [hovered, setHovered] = useState(false);
@@ -37,29 +40,6 @@ export function MartenWidget() {
   const ringGradId = `marten-ring-${uid}`;
 
   const allFound = foundMartenCount >= TOTAL_MARTENS;
-
-  useEffect(() => {
-    const widget = widgetRef.current;
-    const section = document.getElementById(MAP_SECTION_ID);
-    if (!widget || !section) return;
-    // Когда фиксированная кнопка попадает на карту, закрепляем её под картой.
-    const position = () => {
-      const bounds = section.getBoundingClientRect();
-      const dock = bounds.top + 64 < window.innerHeight && bounds.bottom > window.innerHeight - 84;
-      widget.toggleAttribute('data-docked', dock);
-      if (dock) widget.style.setProperty('--marten-dock', `${bounds.bottom + window.scrollY - 88}px`);
-    };
-    const observer = new ResizeObserver(position);
-    observer.observe(document.body);
-    window.addEventListener('scroll',position,{passive:true});
-    window.addEventListener('resize',position);
-    position();
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('scroll',position);
-      window.removeEventListener('resize',position);
-    };
-  },[]);
 
   const prevCountRef = useRef(foundMartenCount);
   useEffect(() => {
@@ -107,9 +87,9 @@ export function MartenWidget() {
     setOpen(false);
   }, [setWinterEnabled, winterEnabled]);
 
-  return (
+  const widget = (
     <MotionConfig reducedMotion="user">
-      <div ref={widgetRef} data-marten-widget className="fixed right-5 bottom-5 z-40">
+      <div ref={widgetRef} data-marten-widget className={className}>
         <AnimatePresence>
           {open && (
             <motion.div
@@ -123,7 +103,7 @@ export function MartenWidget() {
               exit={{ opacity: 0, y: 8, scale: 0.96, transition: { duration: 0.14, ease: 'easeIn' } }}
               transition={{ type: 'spring', stiffness: 420, damping: 30, mass: 0.8 }}
               style={{ transformOrigin: 'bottom right' }}
-              className="absolute right-0 bottom-full mb-3 w-[min(340px,calc(100vw-2.5rem))] max-h-[calc(100dvh-11rem)] overflow-y-auto overflow-x-hidden rounded-2xl border border-slate-200/70 bg-white/90 shadow-[0_24px_60px_-16px_rgba(15,23,42,0.28)] backdrop-blur-xl"
+              className="absolute right-0 bottom-full mb-3 w-[min(340px,calc(100vw-3.5rem))] max-h-[calc(100dvh-12rem)] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200/70 bg-white shadow-[0_24px_60px_-16px_rgba(15,23,42,0.28)]"
             >
               <div
                 aria-hidden="true"
@@ -275,14 +255,14 @@ export function MartenWidget() {
           whileHover={{ y: -2 }}
           whileTap={{ scale: 0.95 }}
           transition={{ type: 'spring', stiffness: 480, damping: 26 }}
-          className="relative flex h-16 items-center gap-3 rounded-full border border-slate-200/70 bg-white/80 pr-3.5 pl-1.5 text-left shadow-[0_12px_34px_-10px_rgba(15,23,42,0.22)] backdrop-blur-xl transition-colors duration-200 hover:border-amber-300/80"
+          className="relative flex h-12 cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-white/95 pr-3 pl-1 text-left shadow-[0_12px_34px_-10px_rgba(15,23,42,0.22)] backdrop-blur-xl transition-colors hover:border-amber-300 sm:h-14 sm:gap-2"
         >
           <span
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-white to-transparent"
           />
 
-          <span className="relative flex size-[52px] shrink-0 items-center justify-center">
+          <span className="relative flex size-10 shrink-0 items-center justify-center sm:size-12">
             {allFound && (
               <motion.span
                 aria-hidden="true"
@@ -329,12 +309,12 @@ export function MartenWidget() {
           </span>
 
           <span className="flex flex-col leading-none">
-            <span className="text-[9.5px] font-semibold tracking-[0.14em] text-slate-500 uppercase">
+            <span className="hidden text-[10px] font-semibold text-slate-600 sm:block">
               Куница Уфы
             </span>
             <span
               data-marten-counter
-              className={`font-mono mt-1.5 text-[15px] font-bold ${
+              className={`font-mono sm:mt-1 text-[14px] font-bold ${
                 allFound ? 'text-amber-600' : 'text-slate-900'
               }`}
             >
@@ -344,7 +324,7 @@ export function MartenWidget() {
 
           <motion.span
             aria-hidden="true"
-            className="ml-0.5 inline-flex text-slate-400"
+            className="ml-0.5 hidden text-slate-400 sm:inline-flex"
             animate={{ rotate: open ? 180 : 0 }}
             transition={{ type: 'spring', stiffness: 420, damping: 24 }}
           >
@@ -354,6 +334,7 @@ export function MartenWidget() {
       </div>
     </MotionConfig>
   );
+  return host ? createPortal(widget, host) : widget;
 }
 
 export default MartenWidget;

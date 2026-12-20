@@ -6,6 +6,7 @@ import { useCampus } from '../context/CampusContext';
 import { AIR_CORRIDOR, BRIDGE, CITY_TOPICS, COURT, MAP_BUILDINGS, MARTEN_EGGS, ROUTES } from '../data/campusData';
 import { MapMarkers } from './map/MapMarkers';
 import { MapCard, Walks } from './map/MapCards';
+import { SnowCap } from './WinterOverlay';
 import type { Coordinates } from '../types/campus';
 import { EraSwitch } from './EraSwitch';
 import { buildingLabel, createMap, type Building, type MapStatus } from './map/mapController';
@@ -150,6 +151,7 @@ export default function CampusMap3D() {
       {ready && <>
         <MapMarkers control={control} future={future} route={route} found={foundMartens} pick={pickId}/>
         <div className="map-hint map-panel absolute top-4 left-4 z-20 flex items-start gap-2.5 px-3 py-2 text-xs leading-relaxed text-ink-muted">
+          <SnowCap segments={5} />
           <Mouse size={17} className="mt-0.5 shrink-0 text-accent-ink" aria-hidden />
           <div><span role="status" className="font-semibold text-ink">{statusText[status]}</span>
             <span className="map-help block">{full ? 'Колесо меняет масштаб' : 'Удерживайте Ctrl или откройте на весь экран для зума колесом'} · Перетаскивайте правой кнопкой для наклона</span>
@@ -158,7 +160,8 @@ export default function CampusMap3D() {
         </div>
         <div className="map-tools absolute top-4 right-4 z-20 flex flex-col items-end gap-2">
           {full && <EraSwitch expanded idSuffix="map" era={era} onChange={setEra} />}
-          <div className="map-presets map-panel flex flex-col p-1" role="group" aria-label="Ракурсы камеры">
+          <div className="map-presets map-panel relative flex flex-col p-1" role="group" aria-label="Ракурсы камеры">
+            <SnowCap segments={4} />
             {views.map(({name,icon:Icon,...camera}) => (
               <button key={name} type="button" title={name} aria-label={name} aria-pressed={view===name} onClick={() => fly(camera,name)}>
                 <Icon size={17} aria-hidden /><span>{name}</span>
@@ -185,6 +188,8 @@ export default function CampusMap3D() {
           </label>
         </div>
         <aside aria-label="Навигатор кампуса" className="map-guide map-panel absolute bottom-4 left-4 z-20 w-[356px] max-w-[calc(100%-2rem)]">
+          <SnowCap />
+          <div className="map-panel-scroll">
           <div className="map-guide-title flex items-center p-1 gap-1">
             <button type="button" aria-expanded={panel==='walks'} aria-label="Маршруты по интересам" onClick={()=>{
               setPanel(panel==='walks' ? null : 'walks');
@@ -212,12 +217,16 @@ export default function CampusMap3D() {
                 </button>}
               </div>
             </div>}
+          </div>
         </aside>
         <AnimatePresence mode="wait">
           {(selected || egg) && <motion.aside key={selectedObjectId} className="map-card map-panel" aria-label={egg?.place ?? selected?.name}
             initial={{opacity:0,x:reduced?0:16}} animate={{opacity:1,x:0}} exit={{opacity:0,x:reduced?0:12}} transition={{duration:reduced?0:0.18}}>
+            <SnowCap />
+            <div className="map-panel-scroll">
             <MapCard building={selected} egg={egg} unlocked={unlock && winterEnabled}
               close={()=>setSelectedObjectId(null)} exitFull={async()=>{if(full) await control.current?.fullscreen();}}/>
+            </div>
           </motion.aside>}
         </AnimatePresence>
       </>}

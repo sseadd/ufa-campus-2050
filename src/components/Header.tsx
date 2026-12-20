@@ -28,7 +28,10 @@ function scrollToSection(id: string): void {
     return;
   }
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  // У документа уже есть scroll-padding под шапку. Для разреза выравниваем
+  // начало содержимого, чтобы не сложить его с отступами самой секции.
+  const start = id === 'tower' ? target.firstElementChild ?? target : target;
+  start.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
 }
 
 export function Header() {

@@ -53,9 +53,7 @@ html:has(.campus-map[data-expanded="true"]) { overflow-y:hidden; }
 .campus-map .maplibregl-ctrl-attrib-button:focus-visible { outline:2px solid var(--accent-ink); }
 .campus-map .maplibregl-ctrl-attrib.maplibregl-compact { box-shadow:var(--float-shadow); }
 .campus-map .maplibregl-ctrl-attrib-inner { line-height:16px; }
-/* При пересечении с картой виджет занимает отведённое место у её нижнего края. */
 #map { position:relative; padding-bottom:108px; }
-[data-marten-widget][data-docked] { position:absolute; top:var(--marten-dock); bottom:auto; }
 @media (max-width:920px) {
   .map-hint { width:auto; }
   .map-hint .map-short-help { display:inline; }
@@ -70,7 +68,7 @@ html:has(.campus-map[data-expanded="true"]) { overflow-y:hidden; }
   .map-presets { flex-direction:row; justify-self:start; }
   .map-presets, .map-actions { width:auto; padding:2px; }
   .map-presets button, .map-actions button { padding:0; width:clamp(38px,11.8vw,46px); justify-content:center; }
-  .map-presets span { display:none; }
+  .map-presets button span { display:none; }
   .map-picker { grid-column:1 / -1; justify-self:end; min-width:0; max-width:100%; }
   .campus-map { --switch-space:0px; }
   .campus-map[data-full="true"] { --switch-space:62px; }
@@ -144,10 +142,13 @@ html:has(.campus-map[data-expanded="true"]) { overflow-y:hidden; }
 .map-card ul { list-style:disc; padding-left:16px; }
 .map-card li::marker { color:var(--accent); }
 .map-card a:hover { background:var(--accent-ink); color:var(--color-card); }
+.map-panel:is(.map-guide,.map-card) { overflow:visible; padding:0; display:flex; flex-direction:column; }
+.map-panel-scroll { min-height:0; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; border-radius:inherit; }
+.map-card .map-panel-scroll { padding:0 16px 16px; }
 .campus-map[data-full="true"] .map-card { max-height:calc(100% - 410px); }
 @media (min-width:861px) and (min-height:521px) {
   .campus-map:has(.map-card) .map-presets { flex-direction:row; justify-content:space-between; }
-  .campus-map:has(.map-card) .map-presets span { display:none; }
+  .campus-map:has(.map-card) .map-presets button span { display:none; }
   .campus-map:has(.map-card) .map-presets button { width:48px; justify-content:center; }
   .map-card { max-height:calc(100% - 258px); }
   .campus-map[data-full="true"] .map-card { max-height:calc(100% - 320px); }
@@ -168,6 +169,12 @@ html:has(.campus-map[data-expanded="true"]) { overflow-y:hidden; }
 @media (max-width:374px) {
   .map-guide-title button { font-size:11px; padding:0 4px; gap:4px; }
   .map-guide-title button svg { width:13px; }
+}
+.campus-map[data-full="true"] .maplibregl-ctrl-bottom-right { bottom:80px; }
+.campus-map[data-full="true"] :is(.map-card,.map-guide) { bottom:116px; }
+.campus-map[data-full="true"] .map-card { max-height:calc(100% - 380px); }
+@media (max-width:860px), (max-height:520px) {
+  .campus-map[data-full="true"] :is(.map-guide,.map-card) { max-height:min(42%,calc(100% - 300px)); }
 }
 @media (prefers-reduced-motion: reduce) {
   .egg-pin[data-found="false"]::after { animation:none; opacity:0; }

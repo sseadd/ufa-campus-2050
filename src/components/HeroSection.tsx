@@ -28,6 +28,8 @@ import {
 import { useCampus } from '../context/CampusContext';
 import { CAMPUS_ENGINEERING, CAMPUS_SHUTTLE, TOWERS, type EngineeringTopic } from '../data/campusData';
 import type { CampusModelHandle } from './CampusModel3D';
+import { ModelErrorBoundary } from './ModelErrorBoundary';
+import { SnowCap } from './WinterOverlay';
 
 const CampusModel3D = lazy(() => import('./CampusModel3D'));
 const facts = [
@@ -68,44 +70,6 @@ function Counter({ value }: { value: number }) {
       </span>
     </>
   );
-}
-
-class ModelErrorBoundary extends Component<{ children: ReactNode; onError?: () => void }> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-
-  componentDidCatch() {
-    this.props.onError?.();
-  }
-
-  render() {
-    if (!this.state.failed) return this.props.children;
-    return (
-      <div className="grid h-full content-center gap-3 px-6 sm:px-12">
-        <h2 className="text-xl font-semibold">Цветок курая</h2>
-        <p role="status" className="text-sm text-ink-muted">
-          Не удалось открыть 3D-макет. Проверьте поддержку WebGL в браузере.
-        </p>
-        <ul className="divide-y divide-border text-sm">
-          {TOWERS.map((t) => (
-            <li key={t.id} className="flex justify-between py-1.5">
-              {t.name}
-              <span className="font-mono">{t.floors} эт.</span>
-            </li>
-          ))}
-        </ul>
-        <button
-          type="button"
-          className="w-fit cursor-pointer rounded-xl bg-accent-soft px-4 py-3 text-sm font-semibold text-accent-ink"
-          onClick={() => this.setState({ failed: false })}
-        >
-          Попробовать снова
-        </button>
-      </div>
-    );
-  }
 }
 
 const topicIcons = { facades: PanelsTopLeft, bridges: Waypoints, roof: Telescope, terraces: Sprout };
@@ -291,13 +255,16 @@ interface HeroSectionProps {
 
 // Фиксируем положение до изменения DOM и восстанавливаем его до отрисовки.
 // Так появление разбора над картой не запускает вторую анимацию высоты страницы.
-class MapScrollAnchor extends Component<{ children: ReactNode; future: boolean }> {
+class SectionScrollAnchor extends Component<{ children: ReactNode; future: boolean }> {
   getSnapshotBeforeUpdate(previous: Readonly<{ future: boolean }>) {
     if (previous.future === this.props.future) return null;
-    const section = document.getElementById('map');
-    if (!section) return null;
-    const { top, bottom } = section.getBoundingClientRect();
-    return top < window.innerHeight && bottom > 96 ? { section, top } : null;
+    for (const id of ['map', 'tower']) {
+      const section = document.getElementById(id);
+      if (!section) continue;
+      const { top, bottom } = section.getBoundingClientRect();
+      if (top < window.innerHeight && bottom > 96) return { section, top };
+    }
+    return null;
   }
 
   componentDidUpdate(_: unknown, __: unknown, snapshot: { section: HTMLElement; top: number } | null) {
@@ -334,7 +301,7 @@ export function HeroSection({ allowModel, onModelSettled }: HeroSectionProps) {
     // Смена эпохи в навигаторе не должна возвращать зрителя на первый экран.
     const section = document.getElementById('map');
     const map = section?.getBoundingClientRect();
-    if (document.fullscreenElement || (map && map.top < window.innerHeight && map.bottom > 96)) return;
+    if (document.fullscreenElement || (map && map.top < window.innerHeight)) return;
     const frame = document.getElementById('campus-model')?.getBoundingClientRect();
     if (frame && (frame.bottom < 96 || (future && frame.bottom > window.innerHeight - 76))) {
       const id = requestAnimationFrame(() => scrollTo('campus-model'));
@@ -417,8 +384,9 @@ export function HeroSection({ allowModel, onModelSettled }: HeroSectionProps) {
                 <motion.div
                   key={label}
                   variants={enter}
-                  className="flex flex-col-reverse justify-end gap-1.5 rounded-2xl border border-border bg-white p-3 shadow-(--card-shadow) @min-[450px]:px-4 @min-[450px]:py-3.5"
+                  className="relative flex flex-col-reverse justify-end gap-1.5 rounded-2xl border border-border bg-white p-3 shadow-(--card-shadow) @min-[450px]:px-4 @min-[450px]:py-3.5"
                 >
+                  <SnowCap segments={5} />
                   <dt className="text-[clamp(11px,2.52cqw,12.5px)] leading-snug tracking-[-0.015em] text-ink-muted">
                     {label}
                   </dt>
@@ -483,7 +451,7 @@ export function HeroSection({ allowModel, onModelSettled }: HeroSectionProps) {
             )}
           </motion.div>
         </div>
-        <MapScrollAnchor future={future}>
+        <SectionScrollAnchor future={future}>
           {future && (
             <EngineeringReview
               key="engineering"
@@ -496,7 +464,7 @@ export function HeroSection({ allowModel, onModelSettled }: HeroSectionProps) {
               }}
             />
           )}
-        </MapScrollAnchor>
+        </SectionScrollAnchor>
       </section>
     </MotionConfig>
   );

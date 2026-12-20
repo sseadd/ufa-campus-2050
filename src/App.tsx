@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { MapPinned } from 'lucide-react';
+import { Layers, MapPinned } from 'lucide-react';
+import { ALPHA_HEIGHT, ALPHA_TOWER } from './data/campusData';
 import { AnimatePresence } from 'framer-motion';
 import { CampusProvider, useCampus } from './context/CampusContext';
 import { Header } from './components/Header';
@@ -10,6 +11,7 @@ import { WinterOverlay } from './components/WinterOverlay';
 
 const SCENE_SETTLE_TIMEOUT_MS = 3500;
 const CampusMap3D = lazy(() => import('./components/CampusMap3D'));
+const TowerInspector3D = lazy(() => import('./components/TowerInspector3D'));
 
 interface AppShellProps {
   isInert?: boolean;
@@ -49,9 +51,26 @@ function AppShell({ isInert = false, allowModel, onModelSettled }: AppShellProps
             </Suspense>
           </div>
         </section>
+        <section id="tower" className="scroll-mt-24 pt-20 pb-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto" aria-labelledby="tower-heading" tabIndex={-1}>
+          <div className="mb-6">
+            <div className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 font-mono text-[11px] font-semibold text-accent-ink sm:text-xs">
+              <Layers size={16} aria-hidden className="shrink-0" />
+              АРХИТЕКТУРНЫЙ РАЗРЕЗ · {ALPHA_TOWER.floors} ЭТАЖЕЙ · ВЫСОТА {ALPHA_HEIGHT} М
+            </div>
+            <h2 id="tower-heading" className="mt-3 text-[clamp(1.75rem,2.82vw,2.5rem)] leading-[1.1] font-bold tracking-[-0.045em] text-balance">
+              Башня «{ALPHA_TOWER.name}» в разрезе: от стилобата до {era === '2050' ? 'дрон-порта' : 'смотровой террасы'}
+            </h2>
+            <p className="mt-2 text-pretty text-ink-muted">
+              Конкурсная модель второй очереди кампуса. Выберите один из четырёх ярусов в разрезе или на пульте.
+            </p>
+          </div>
+          <Suspense fallback={<div className="grid h-[580px] place-items-center" role="status">Загрузка разреза…</div>}>
+            <TowerInspector3D />
+          </Suspense>
+        </section>
       </main>
       {winterEnabled && <WinterOverlay />}
-      <MartenWidget />
+      <MartenWidget className="fixed bottom-5 right-5 z-40" />
     </div>
   );
 }

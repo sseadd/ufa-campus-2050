@@ -111,11 +111,52 @@
 [data-era="winter"] :is([data-era-switch],[data-marten-trigger],[data-marten-card]) { border-color:var(--accent); }
 [data-era="winter"] [data-marten-ring] { stroke:var(--accent); }
 
+.snow-cap {
+  position:absolute; inset:auto 16px calc(100% - 2px); height:16px; z-index:2;
+  display:flex; pointer-events:none; transform-origin:bottom;
+  filter:drop-shadow(0 -1px 2px rgb(57 142 196 / 30%));
+  animation:snow-settle 1.6s ease-out both;
+}
+.snow-bank { position:relative; flex:1; pointer-events:auto; height:13px; align-self:end; touch-action:pan-y; }
+.snow-bank svg {
+  position:absolute; bottom:0; left:-1%; width:102%; height:16px; pointer-events:none;
+  fill:var(--color-card); transform-origin:bottom;
+  transition:opacity 1.4s 1.6s, transform 1.8s 1.6s;
+}
+.snow-bank:first-child svg { clip-path:ellipse(100% 90% at 100% 100%); }
+.snow-bank:last-child svg { clip-path:ellipse(100% 90% at 0 100%); }
+.snow-bank[data-melt] svg { opacity:0; transform:scaleY(.2); transition-duration:180ms; transition-delay:0s; }
+@keyframes snow-settle { from { opacity:0; transform:scaleY(.1); } to { opacity:1; transform:scaleY(1); } }
+@media (prefers-reduced-motion:reduce) {
+  .snow-cap { animation:none; }
+  .snow-bank svg, .snow-bank[data-melt] svg { transition-duration:0s; }
+}
+
+@media (min-width:1024px) and (max-width:1239px) {
+  .tower-layout > div:first-child, .tower-controls { grid-column:span 6; }
+}
+@media (min-width:640px) and (max-width:1549px) {
+  [data-marten-trigger] { height:48px; gap:4px; padding-right:10px; }
+  [data-marten-trigger] > span:nth-child(2) { width:40px; height:40px; }
+  [data-marten-trigger] > span:last-child, [data-marten-trigger] > span:nth-child(3) > span:first-child { display:none; }
+  [data-marten-trigger] [data-marten-counter] { margin-top:0; }
+}
+@media (min-width:1024px) {
+  #tower { padding-right:clamp(2rem,calc(764px - 50%),120px); }
+  .tower-controls > div { padding:10px; }
+  .tower-controls button { padding-block:4px; min-height:46px; }
+  .tower-controls button > span:last-child > span:first-child { font-size:13px; }
+  .tower-controls article { font-size:13px; line-height:1.4; }
+  .tower-controls article ul { column-gap:10px; font-size:12px; }
+  .tower-controls article h3 { font-size:19px; }
+}
+
 html {
   background-color: var(--color-page);
   color: var(--color-ink);
   scroll-behavior: smooth;
   scroll-padding-top: 96px;
+  scroll-padding-bottom: 88px;
   overflow-x: clip;
 }
 

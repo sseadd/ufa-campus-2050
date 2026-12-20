@@ -1,11 +1,11 @@
 import { Color, Matrix4, Object3D, Vector3 } from 'three';
-import { ALPHA_HEIGHT, ALPHA_TOWER_LEVELS as levels } from '../../data/campusData';
-import type { AlphaLevelId, AlphaTowerLevel } from '../../types/campus';
+import { MAIN_HEIGHT, TOWER_LEVELS as levels } from '../../data/campusData';
+import type { LevelId, TowerLevel } from '../../types/campus';
 
 // Одна единица разреза — метр. Крыша завершает 29-й этаж.
-export function bounds(level: AlphaTowerLevel) {
-  const bottom = level.elevation[0];
-  const top = { stylobate: levels.labs.elevation[0], labs: levels.living.elevation[0], living: ALPHA_HEIGHT, roof: ALPHA_HEIGHT + 7 }[level.id];
+export function bounds(level: TowerLevel) {
+  const [bottom, ceiling] = level.elevation;
+  const top = level.id === 'roof' ? ceiling + 7 : ceiling;
   const center = (bottom + top) / 2;
   return { bottom, top, center, halfWidth: level.id === 'stylobate' ? 29 : 21 };
 }
@@ -260,7 +260,7 @@ function atrium(p: Parts) {
   }
 }
 
-export const domeCenter: Point = [-10, ALPHA_HEIGHT + 0.55, -2.2];
+export const domeCenter: Point = [-10, MAIN_HEIGHT + 0.55, -2.2];
 export const domeRadius = 6.3;
 
 function rooftop(p: Parts, y: number, future: boolean) {
@@ -273,12 +273,6 @@ function rooftop(p: Parts, y: number, future: boolean) {
       p.box(x,y+2.3,-7,3.3,0.2,3.3,steel,p.cylinders);
       for (let j=0;j<4;j++) p.box(x,y+0.5+j*0.38,-5.12,4.5,0.16,0.12,steel);
     }
-    for (let j=0;j<3;j++) {
-      const a=j*2*Math.PI/3;
-      p.rod([-6,y+3,0],[-6+2*Math.cos(a),y,2*Math.sin(a)],0.28,ink);
-    }
-    p.box(-6,y+3.7,0,1.44,6.68,1.44,white,p.cylinders,0,0,0.97);
-    for (const k of [-1,1]) p.box(-6-2.72*k,y+3.7+1.88*k,0,1.73,0.61,1.73,ink,p.cylinders,0,0,0.97);
     p.box(12, y + 3.6, -3, 0.28, 7.2, 0.28, steel);
     p.box(12, y + 6, -3, 5, 0.19, 0.19, steel);
     for (const x of [9.5, 14.5]) p.box(x, y + 6.4, -3, 0.78, 0.71, 0.78, '#f4803b', p.foliage);
@@ -321,7 +315,7 @@ function rooftop(p: Parts, y: number, future: boolean) {
   drone(p, 11, y+2.58, -2, 2.55);
 }
 
-export function buildLevel(id: AlphaLevelId, future: boolean) {
+export function buildLevel(id: LevelId, future: boolean) {
   const p = new Parts();
   const level = levels[id];
   const { bottom, top, halfWidth: w } = bounds(level);
@@ -366,7 +360,18 @@ export function buildLevel(id: AlphaLevelId, future: boolean) {
     const extent = w*Math.sqrt(1-((depth-3.6)/19)**2);
     p.box(0,bottom-0.17,depth,extent*2,0.58,1.95,slab,p.plates);
   }
-  if (id==='living') living(p,bottom);
+  if (id==='living') {
+    // Укрупнённые интерьеры занимали 57 м. Вписываем их под новую отметку кровли.
+    const interior = new Parts();
+    living(interior, 0);
+    const fit = new Matrix4().makeScale(1, h / 57, 1).setPosition(0, bottom, 0);
+    for (const key of ['boxes','windows','cylinders','foliage','lights','leds','plates','trim'] as const) {
+      for (const item of interior[key]) {
+        item.matrix.premultiply(fit);
+        p[key].push(item);
+      }
+    }
+  }
   if (id==='labs') lab(p,bottom);
   if (roof) rooftop(p,bottom+0.14,future);
   if (id === 'stylobate') {

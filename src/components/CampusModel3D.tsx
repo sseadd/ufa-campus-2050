@@ -38,14 +38,15 @@ import {
 import { AnimatePresence, motion, useInView, useReducedMotion } from 'framer-motion';
 import { ArrowDown, Box, Building2, ChevronLeft, ChevronRight, Layers, Pause, Play, X } from 'lucide-react';
 import { useCampus } from '../context/CampusContext';
-import { CAMPUS_ENGINEERING, type EngineeringTopic } from '../data/campusData';
+import { CAMPUS_ENGINEERING, MAIN_TOWER, type EngineeringTopic } from '../data/campusData';
+import { SnowCap } from './WinterOverlay';
 import { buildLandscape, buildTowers, petals, ROOF, type Petal } from './campusGeometry';
 import { CampusFuture } from './CampusFuture';
 
 const views = [
   { id: 'overview', label: 'Общий план', icon: Box },
   { id: 'above', label: 'С высоты птичьего полёта', icon: Layers },
-  { id: 'alpha', label: 'Башня Альфа', icon: Building2 },
+  { id: 'dominant', label: `Башня ${MAIN_TOWER.name}`, icon: Building2 },
 ] as const;
 type Detail = EngineeringTopic | 'shuttle';
 export interface CampusModelHandle {
@@ -240,6 +241,7 @@ function Towers({ active, hover, winter, future, reduced, onHover, onSelect }: T
         return (
           <mesh
             key={petal.tower.id}
+            userData={{id: petal.tower.id}}
             geometry={shape.shells[i]}
             castShadow
             receiveShadow
@@ -412,7 +414,7 @@ function FutureScene({ paused, shuttle }: { paused: boolean; shuttle: RefObject<
     <group ref={group}>
       <CampusFuture paused={paused} />
       <FacadeDetails paused={paused} />
-      {/* Горизонтальная площадка на нижнем краю наклонной кровли «Альфы». */}
+      {/* Площадка на нижнем краю наклонной кровли главной башни. */}
       <group
         position={[petals[0].x, ROOF + petals[0].roofAt(0.28), petals[0].z]}
         rotation-y={petals[0].yaw}
@@ -507,7 +509,7 @@ function CameraRig({
       polar = 1.27;
       if (tower.angle !== 0) angle = Math.sign(tower.angle) * (Math.abs(tower.angle) > 1 ? 1.45 : -0.17);
     } else if (view.mode === 'detail') {
-      const [alpha, left] = petals;
+      const [dominant, left] = petals;
       switch (view.id) {
         case 'facades':
           f.target.set(left.x, 1.93, left.z);
@@ -516,13 +518,13 @@ function CameraRig({
           distance = Math.max(8.9, 5 / aspect);
           break;
         case 'bridges':
-          f.target.set((alpha.x + left.x) / 2, 1.1, (alpha.z + left.z) / 2);
+          f.target.set((dominant.x + left.x) / 2, 1.1, (dominant.z + left.z) / 2);
           angle = 0.32;
           polar = 1.33;
           distance = Math.max(4.2, 3.5 / aspect);
           break;
         case 'roof':
-          f.target.set(alpha.x, ROOF + alpha.roofAt(0) + 0.16, alpha.z);
+          f.target.set(dominant.x, ROOF + dominant.roofAt(0) + 0.16, dominant.z);
           distance = Math.max(4.1, 4 / aspect);
           polar = 1.02;
           angle = 0.65;
@@ -648,6 +650,7 @@ function TowerCard({
       transition={{ duration: reduced ? 0 : 0.18 }}
       className={`${glass} absolute bottom-4 left-4 z-10 w-[320px] max-w-[calc(100%-2rem)] rounded-2xl px-4 pt-2 pb-3 text-[13px] leading-[1.45] text-ink-muted`}
     >
+      <SnowCap />
       <div className="flex items-center">
         <h3 className="mr-auto text-base font-semibold tracking-tight text-ink">{tower.name}</h3>
         <button
@@ -681,17 +684,17 @@ function TowerCard({
           >
             <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
               <span className="font-mono text-accent-ink">
-                {floors} {ending}
+                {floors} {ending}{tower.id === MAIN_TOWER.id && ' · почти 100 м'}{!future && ' · Строится'}
               </span>
               {future && (
                 <span className="rounded-md bg-emerald-100 px-2 py-1 text-emerald-800">
-                  Новая роль в 2050
+                  Концепция 2050
                 </span>
               )}
             </div>
-            <p className="mt-2">{future ? tower.future2050 : tower.profile}</p>
+            <p className="mt-2">{future ? tower.future2050 : <><strong className="block">Проектируемый профиль</strong>{tower.profile}</>}</p>
             {!future && tower.universities.length > 0 && (
-              <p className="mt-2 font-semibold text-ink">{tower.universities.join(' · ')}</p>
+              <p className="mt-2 font-semibold text-ink">Концепция резидентов: {tower.universities.join(' · ')}</p>
             )}
             {future && (
               <button
@@ -851,7 +854,7 @@ export default function CampusModel3D({
             className={`${glass} pointer-events-auto ml-auto flex max-w-full shrink-0 gap-0 rounded-xl p-1 @min-[400px]:gap-1`}
           >
             {views.map(({ id, label, icon: Icon }) => {
-              const current = !manual && (view.mode === id || (id === 'alpha' && selected === petals[0]));
+              const current = !manual && (view.mode === id || (id === 'dominant' && selected === petals[0]));
               return (
                 <button
                   type="button"
@@ -859,7 +862,7 @@ export default function CampusModel3D({
                   title={label}
                   aria-label={label}
                   aria-pressed={current}
-                  onClick={() => go(id === 'alpha' ? { mode: 'tower', petal: petals[0] } : { mode: id })}
+                  onClick={() => go(id === 'dominant' ? { mode: 'tower', petal: petals[0] } : { mode: id })}
                   className={`grid size-9 cursor-pointer place-items-center rounded-lg motion-safe:transition-transform active:scale-90 ${current ? 'bg-accent-soft text-accent-ink' : 'text-slate-600 hover:bg-slate-100'}`}
                 >
                   <Icon size={18} aria-hidden strokeWidth={1.8} />
@@ -892,7 +895,7 @@ export default function CampusModel3D({
           </div>
         </div>
       </div>
-      <AnimatePresence mode="wait">
+      <AnimatePresence key={era} mode="wait">
         {selected ? (
           <TowerCard
             key="tower"

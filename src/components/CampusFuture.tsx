@@ -5,7 +5,7 @@ import { perimeter, petals, ROOF, TAU } from './campusGeometry';
 import { useCampus } from '../context/CampusContext';
 
 const ring = [...petals].sort((a, b) => a.angle - b.angle);
-const alpha = petals[0];
+const dominant = petals[0];
 
 const Galleries = memo(function Galleries() {
   const {winterEnabled} = useCampus();
@@ -110,8 +110,8 @@ function SolarPort({ paused }: { paused: boolean }) {
     drone.current.rotation.y = t;
   });
   return (
-    <group position={[alpha.x, ROOF + alpha.roofAt(0), alpha.z]} rotation-y={alpha.yaw}>
-      <group rotation-x={Math.atan(alpha.roofAt(0) - alpha.roofAt(1))}>
+    <group position={[dominant.x, ROOF + dominant.roofAt(0), dominant.z]} rotation-y={dominant.yaw}>
+      <group rotation-x={Math.atan(dominant.roofAt(0) - dominant.roofAt(1))}>
       <mesh position-y={0.006}>
         <cylinderGeometry args={[0.34, 0.34, 0.04, 32]} />
         <meshStandardMaterial color="#acbfc9" metalness={0.55} roughness={0.24} />

@@ -73,7 +73,7 @@ html:has(.campus-map[data-expanded="true"]) { overflow-y:hidden; }
   .campus-map { --switch-space:0px; }
   .campus-map[data-full="true"] { --switch-space:62px; }
   .map-hint { top:calc(68px + var(--switch-space)); left:10px; padding:8px; font-size:11px; }
-  .map-hint svg, .map-hint .map-short-help { display:none; }
+  .map-hint > svg, .map-hint .map-short-help { display:none; }
   .campus-map:has(.map-picker select option:checked:not(:first-child)) .map-hint { top:calc(120px + var(--switch-space)); }
   .map-guide { width:370px; bottom:60px; max-height:calc(100% - 225px - var(--switch-space)); font-size:13px; }
   .map-guide-title { position:sticky; top:0; background:var(--color-card); z-index:1; }

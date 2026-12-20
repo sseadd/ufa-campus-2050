@@ -1,5 +1,18 @@
 import type { Coordinates } from '../types/campus';
 
+// Длина линии на сфере. Перепады рельефа, остановки и доступность проходов не учитываются.
+export function walkingEstimate(path: Coordinates[]) {
+  const rad = Math.PI / 180;
+  const km = path.reduce((total, [lon, lat], i) => {
+    if (!i) return total;
+    const [x, y] = path[i - 1];
+    const a = Math.sin((lat - y) * rad / 2) ** 2
+      + Math.cos(y * rad) * Math.cos(lat * rad) * Math.sin((lon - x) * rad / 2) ** 2;
+    return total + 2 * 6371.0088 * Math.asin(Math.sqrt(a));
+  }, 0);
+  return { distanceKm: Number(km.toFixed(2)), durationMin: Math.round(km * 60 / 4) };
+}
+
 // Локальная плоскость квартала: размеры в метрах, азимут от севера по часовой стрелке.
 export function offset([lon, lat]: Coordinates, x: number, y: number, bearing = 0): Coordinates {
   const a = bearing * Math.PI / 180;

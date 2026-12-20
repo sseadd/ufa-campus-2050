@@ -26,17 +26,17 @@ import {
   Waypoints,
 } from 'lucide-react';
 import { useCampus } from '../context/CampusContext';
-import { CAMPUS_ENGINEERING, CAMPUS_SHUTTLE, TOWERS, type EngineeringTopic } from '../data/campusData';
+import { BUILD_STATUS, CAMPUS_ENGINEERING, CAMPUS_SHUTTLE, HOUSING_CAPACITY, IQ_SITES, TOWERS, type EngineeringTopic } from '../data/campusData';
 import type { CampusModelHandle } from './CampusModel3D';
 import { ModelErrorBoundary } from './ModelErrorBoundary';
 import { SnowCap } from './WinterOverlay';
 
 const CampusModel3D = lazy(() => import('./CampusModel3D'));
 const facts = [
-  { value: 142000, unit: 'м²', label: 'площадь научного кластера', icon: Scan },
+  { value: 142000, plus: true, unit: 'м²', label: 'площадь всего комплекса', icon: Scan },
   { value: TOWERS.length, unit: 'башен', label: 'ансамбль «Цветок курая»', icon: Building2 },
-  { value: 20, plus: true, unit: 'лабораторий', label: 'в семиэтажном IQ-парке', icon: FlaskConical },
-  { value: 4300, plus: true, unit: 'мест', label: 'для студентов и учёных', icon: Layers },
+  { value: IQ_SITES, unit: 'площадки', label: 'лаборатории и центры IQ-парка', icon: FlaskConical },
+  { value: HOUSING_CAPACITY, unit: 'мест', label: 'для проживания по проекту', icon: Layers },
 ];
 
 const enter: Variants = {
@@ -187,7 +187,7 @@ function EngineeringReview({
                     { title: 'Инженерное и архитектурное устройство', text: item.structure, icon: Ruler },
                     { title: 'Какие задачи науки и учёбы решает', text: item.study, icon: GraduationCap },
                     {
-                      title: 'Измеримый эффект к 2050 году',
+                      title: 'Как оценить эффект к 2050 году',
                       text: item.effect,
                       icon: Scan,
                       metric: item.metric,
@@ -331,7 +331,7 @@ export function HeroSection({ allowModel, onModelSettled }: HeroSectionProps) {
               className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[clamp(11px,3cqw,12px)] font-medium text-slate-600"
             >
               <MapPin aria-hidden size={15} className="shrink-0 text-accent" />
-              г. Уфа · ул. Заки Валиди · Набережная Белой
+              Евразийский НОЦ · Уфа · ул. Заки Валиди
             </motion.div>
             <motion.h1
               variants={enter}
@@ -348,7 +348,7 @@ export function HeroSection({ allowModel, onModelSettled }: HeroSectionProps) {
               variants={enter}
               className="mt-4 max-w-[60ch] text-[clamp(14px,3.15cqw,17px)] leading-[1.55] tracking-[-0.015em] text-pretty text-ink-muted"
             >
-              {future ? 'Выберите башню на макете и узнайте, как изменятся её фасады, кровля и связи с соседними корпусами.' : 'Выберите башню на 3D-макете, чтобы узнать её высоту и научный профиль. На карте можно пройти от IQ-парка к мастерским и лабораториям.'}
+              {future ? 'Авторская концепция. Выберите башню и узнайте, как могут измениться её фасады, крыша и переходы между корпусами.' : `IQ-парк и Геномный центр уже принимают студентов и школьников. ${BUILD_STATUS}`}
             </motion.p>
             <motion.div
               variants={enter}
@@ -406,6 +406,17 @@ export function HeroSection({ allowModel, onModelSettled }: HeroSectionProps) {
                 </motion.div>
               ))}
             </dl>
+            {!future && <div className="mt-4 text-xs leading-relaxed text-ink-muted">
+              <p>Имена башен и высотные группы опубликованы. Их привязка на схеме, научные профили и распределение вузов — авторская концепция.</p>
+              <details className="mt-1 [&_a]:text-accent-ink [&_a]:underline">
+                <summary className="w-fit cursor-pointer py-1 font-semibold text-accent-ink">Источники и сроки строительства</summary>
+                <p>На сайте кампуса: <a href="https://campusufa.ru/news/1726" target="_blank" rel="noreferrer">имена башен и площадь</a>,{' '}
+                  <a href="https://campusufa.ru/news/1878" target="_blank" rel="noreferrer">лаборатории и центры</a>,{' '}
+                  <a href="https://campusufa.ru/news/1882" target="_blank" rel="noreferrer">ход стройки на 11 декабря 2026 года</a>.</p>
+                <p className="mt-1">В модели использованы <a href="https://www.bashinform.ru/news/obrazovanie/2025-07-24/stroitelstvo-vtoroy-ocheredi-mezhvuzovskogo-kampusa-ufy-idet-po-planu-4324976" target="_blank" rel="noreferrer">четыре группы этажности</a>. Стилобат показан трёхэтажным. Поэтажная схема условная.</p>
+                <p className="mt-1"><a href="https://ufa.bfm.ru/news/68117" target="_blank" rel="noreferrer">План заселения</a> объявили в апреле 2026 года. В разделе <a href="https://campusufa.ru/infrastructure" target="_blank" rel="noreferrer">«Инфраструктура»</a> для ввода комплекса указан другой срок — декабрь 2028 года. Даты могут измениться.</p>
+              </details>
+            </div>}
           </motion.div>
           <motion.div
             id="campus-model"

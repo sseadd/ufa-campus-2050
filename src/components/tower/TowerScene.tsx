@@ -2,19 +2,19 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type Compo
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows, OrbitControls } from '@react-three/drei';
 import { Color, DoubleSide, MathUtils, Vector3, type Group, type InstancedMesh, type MeshStandardMaterial } from 'three';
-import { ALPHA_HEIGHT, ALPHA_TOWER, ALPHA_TOWER_LEVELS } from '../../data/campusData';
-import type { AlphaLevelId, AlphaTowerLevel, VisualMode } from '../../types/campus';
+import { MAIN_HEIGHT, MAIN_TOWER, TOWER_LEVELS } from '../../data/campusData';
+import type { LevelId, TowerLevel, VisualMode } from '../../types/campus';
 import { bounds, buildLevel, domeCenter, domeRadius, type Part } from './architecture';
 
 const colors = { '2026': '#2563eb', '2050': '#10b981', winter: '#0284c7' };
 const overview = new Vector3(0, 55, -2);
-const levels = Object.values(ALPHA_TOWER_LEVELS);
+const levels = Object.values(TOWER_LEVELS);
 
 interface SceneProps {
-  selected: AlphaTowerLevel;
-  hovered: AlphaLevelId | null;
-  onHover: (id: AlphaLevelId | null) => void;
-  onSelect: (id: AlphaLevelId) => void;
+  selected: TowerLevel;
+  hovered: LevelId | null;
+  onHover: (id: LevelId | null) => void;
+  onSelect: (id: LevelId) => void;
   mode: VisualMode;
   future: boolean;
   reduced: boolean;
@@ -75,7 +75,7 @@ const Batch = memo(function Batch({ parts, surface, accent, active, hover, reduc
   );
 });
 
-function Tier({ level, selected, hovered, onHover, onSelect, mode, future, reduced }: SceneProps & { level: AlphaTowerLevel }) {
+function Tier({ level, selected, hovered, onHover, onSelect, mode, future, reduced }: SceneProps & { level: TowerLevel }) {
   const { id } = level;
   const { bottom, top, center, halfWidth } = bounds(level);
   const parts = useMemo(() => buildLevel(id, future), [id, future]);
@@ -95,7 +95,7 @@ function Tier({ level, selected, hovered, onHover, onSelect, mode, future, reduc
     else invalidate();
   });
   return (
-    <group userData={{ id: ALPHA_TOWER.id, level: id }}>
+    <group userData={{ id: MAIN_TOWER.id, level: id }}>
       <group ref={platform} position-y={bottom}>
         <group position-y={-bottom}>
           {(Object.keys(parts) as Surface[]).map(surface => parts[surface].length > 0 && (
@@ -144,7 +144,7 @@ function CameraAndLift({ selected, view, mode, reduced }: SceneProps) {
     const offset = roof ? -0.16 : selected.id === 'stylobate' ? 0.055 : 0;
     const aim = view.focus ? new Vector3(0,center+offset*size.height/zoom,roof ? -3 : 0) : overview;
     const eye = new Vector3().setFromSphericalCoords(180, Math.PI/2-elevation,yaw).add(aim);
-    const stop = roof ? ALPHA_HEIGHT-1.57 : center;
+    const stop = roof ? MAIN_HEIGHT-1.57 : center;
     return { aim, eye, stop, zoom };
   }, [selected, view, size.width, size.height]);
   useLayoutEffect(() => {
@@ -204,10 +204,10 @@ function CameraAndLift({ selected, view, mode, reduced }: SceneProps) {
   </>;
 }
 
-export default function AlphaScene(props: SceneProps) {
+export default function TowerScene(props: SceneProps) {
   return (
     <Canvas orthographic camera={{ position: [38,83,170], near: 0.1, far: 480 }} dpr={[1, 1.4]} frameloop="demand"
-      className="touch-pan-y!" flat gl={{ antialias: true, alpha: true }}>
+      className="touch-pan-y!" flat gl={{ antialias: true }}>
       <hemisphereLight args={['#fffaf3', '#c4d4ed', 1.68]} />
       <directionalLight position={[-60,112,76]} intensity={1.95} />
       <directionalLight position={[56,35,-65]} intensity={1.07} color="#ceefff" />

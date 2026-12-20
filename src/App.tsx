@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Layers, MapPinned } from 'lucide-react';
-import { ALPHA_HEIGHT, ALPHA_TOWER } from './data/campusData';
+import { MAIN_HEIGHT_LABEL, MAIN_TOWER } from './data/campusData';
 import { AnimatePresence } from 'framer-motion';
 import { CampusProvider, useCampus } from './context/CampusContext';
 import { Header } from './components/Header';
@@ -36,13 +36,13 @@ function AppShell({ isInert = false, allowModel, onModelSettled }: AppShellProps
           <div className="mb-7">
             <div className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 font-mono text-[11px] font-semibold text-accent-ink sm:text-xs">
               <MapPinned size={16} aria-hidden className="shrink-0" />
-              ГЕОИНФОРМАЦИОННЫЙ ДВОЙНИК · СКЛОН Р. БЕЛОЙ
+              Схема кампуса · склон реки Белой
             </div>
             <h2 id="map-heading" className="mt-4 text-[clamp(1.85rem,4vw,3.25rem)] leading-[1.08] font-bold tracking-[-0.045em] text-balance">
               3D-карта кампуса и городской среды Уфы
             </h2>
             <p className="mt-3 max-w-[76ch] text-pretty text-ink-muted sm:text-lg">
-              {era==='2050' ? 'Посмотрите, как шаттлы свяжут кампус с набережной, а Эко-мост откроет путь в Забелье.' : 'Выберите маршрут или нажмите на корпус, чтобы узнать о лабораториях и программах для школьников.'}
+              {era==='2050' ? 'Авторская концепция: шаттлы связывают кампус с набережной, а эко-мост ведёт на левый берег Белой.' : 'IQ-парк (Заки Валиди, 32/2) и Геномный центр (32/2Б) уже работают. Выберите корпус, чтобы узнать о занятиях для школьников. Башни показаны по проекту.'}
             </p>
           </div>
           <div className="h-[clamp(470px,100svh-204px,860px)]">
@@ -55,13 +55,13 @@ function AppShell({ isInert = false, allowModel, onModelSettled }: AppShellProps
           <div className="mb-6">
             <div className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 font-mono text-[11px] font-semibold text-accent-ink sm:text-xs">
               <Layers size={16} aria-hidden className="shrink-0" />
-              АРХИТЕКТУРНЫЙ РАЗРЕЗ · {ALPHA_TOWER.floors} ЭТАЖЕЙ · ВЫСОТА {ALPHA_HEIGHT} М
+              Архитектурный разрез · {MAIN_TOWER.floors} этажей · {MAIN_HEIGHT_LABEL}
             </div>
             <h2 id="tower-heading" className="mt-3 text-[clamp(1.75rem,2.82vw,2.5rem)] leading-[1.1] font-bold tracking-[-0.045em] text-balance">
-              Башня «{ALPHA_TOWER.name}» в разрезе: от стилобата до {era === '2050' ? 'дрон-порта' : 'смотровой террасы'}
+              Башня «{MAIN_TOWER.name}» в разрезе: от стилобата до {era === '2050' ? 'дрон-порта' : 'смотровой'}
             </h2>
             <p className="mt-2 text-pretty text-ink-muted">
-              Конкурсная модель второй очереди кампуса. Выберите один из четырёх ярусов в разрезе или на пульте.
+              {era==='2026' && 'Башня строится. '}Планировка, оборудование и распределение вузов по этажам — авторская концепция. Высоты ярусов приблизительные.
             </p>
           </div>
           <Suspense fallback={<div className="grid h-[580px] place-items-center" role="status">Загрузка разреза…</div>}>

@@ -3,7 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Building2, ChevronDown, ChevronUp, Crosshair, Flower2, LandPlot, Layers,
   Maximize2, Minimize2, Minus, Mouse, Pause, Play, Plus, Route, Waves } from 'lucide-react';
 import { useCampus } from '../context/CampusContext';
-import { AIR_CORRIDOR, BRIDGE, CITY_TOPICS, COURT, MAP_BUILDINGS, MARTEN_EGGS, ROUTES } from '../data/campusData';
+import { AIR_CORRIDOR, BRIDGE, CITY_TOPICS, COURT, FUTURE_TRACKS, MAP_BUILDINGS, MARTEN_EGGS, ROUTE_TRACKS } from '../data/campusData';
 import { MapMarkers } from './map/MapMarkers';
 import { MapCard, Walks } from './map/MapCards';
 import { SnowCap } from './WinterOverlay';
@@ -36,7 +36,7 @@ export default function CampusMap3D() {
   const [openPanel,setPanel] = useState<'city'|'walks'|null>(()=>window.innerWidth>860 ? 'walks' : null);
   const panel = !future && openPanel==='city' ? 'walks' : openPanel;
   const [unlock,setUnlock] = useState(false);
-  const tracks = ROUTES.filter(r=>future || r.id!=='route-architecture');
+  const tracks = future ? FUTURE_TRACKS : ROUTE_TRACKS;
   const route = tracks.find(r=>r.id===activeRouteId);
   const egg = MARTEN_EGGS.find(e=>e.id===selectedObjectId);
   const folded = panel===null;
@@ -46,6 +46,14 @@ export default function CampusMap3D() {
   const ready = status === 'online' || status === 'local';
   function pickId(id:string) {
     setView('');
+    const stop = route?.stops.find(s => s.buildingId === id);
+    if (route && stop && !MAP_BUILDINGS.some(b => b.id === id)) {
+      setSelectedObjectId(null);
+      if (frame.current && frame.current.clientWidth <= 860) setPanel(null);
+      control.current?.map.flyTo({ center: route.path[stop.pathIndex], zoom: id === 'future-eco-bridge' ? 15.6 : 16.5,
+        pitch: 52, bearing: -25, duration: reduced ? 0 : 850 });
+      return;
+    }
     const marten = MARTEN_EGGS.find(e=>e.id===id);
     if (marten) {
       const last = !foundMartens.includes(id) && foundMartens.length===MARTEN_EGGS.length-1;
@@ -80,10 +88,6 @@ export default function CampusMap3D() {
   },[]);
 
   useEffect(() => {
-    if (!future && activeRouteId==='route-architecture') setActiveRouteId(null);
-  },[future,activeRouteId,setActiveRouteId]);
-
-  useEffect(() => {
     const host = frame.current!;
     const node = container.current!;
     try {
@@ -103,7 +107,7 @@ export default function CampusMap3D() {
   },[attempt]);
 
   useEffect(() => { control.current?.configure(future,paused,reduced,winterEnabled); },[attempt,future,paused,reduced,winterEnabled]);
-  useEffect(() => { control.current?.route(route?.path); },[attempt,route]);
+  useEffect(() => { control.current?.route(route?.path); },[attempt,route?.path]);
   useEffect(() => { control.current?.select(selectedObjectId); },[attempt,selectedObjectId,mapFocusRequest]);
 
   function fly({center,zoom,pitch,bearing}: Camera, name = '') {
@@ -189,7 +193,7 @@ export default function CampusMap3D() {
         </div>
         <aside aria-label="Навигатор кампуса" className="map-guide map-panel absolute bottom-4 left-4 z-20 w-[356px] max-w-[calc(100%-2rem)]">
           <SnowCap />
-          <div className="map-panel-scroll">
+          <div key={route?.id ?? panel} className="map-panel-scroll">
           <div className="map-guide-title flex items-center p-1 gap-1">
             <button type="button" aria-expanded={panel==='walks'} aria-label="Маршруты по интересам" onClick={()=>{
               setPanel(panel==='walks' ? null : 'walks');
@@ -219,7 +223,7 @@ export default function CampusMap3D() {
             </div>}
           </div>
         </aside>
-        <AnimatePresence mode="wait">
+        <AnimatePresence key={era} mode="wait">
           {(selected || egg) && <motion.aside key={selectedObjectId} className="map-card map-panel" aria-label={egg?.place ?? selected?.name}
             initial={{opacity:0,x:reduced?0:16}} animate={{opacity:1,x:0}} exit={{opacity:0,x:reduced?0:12}} transition={{duration:reduced?0:0.18}}>
             <SnowCap />

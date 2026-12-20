@@ -16,7 +16,7 @@ const brass = new Color('#c6995c');
 const reveal = new Color('#775333');
 
 export const petals = TOWERS.map((tower, i) => {
-  const angle = ([0, -37, 37, -77, 77, -124, 124][i] * Math.PI) / 180;
+  const angle = tower.bearing * Math.PI / 180;
   const yaw = -angle + (i > 4 ? Math.sign(angle) * 0.45 : 0.09);
   const rise = Math.min(0.83, tower.heightUnits * 0.27);
   // Единая плоскость для кровли, обвязки, переплётов и опор дрон-порта.

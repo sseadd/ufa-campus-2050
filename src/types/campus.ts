@@ -2,9 +2,9 @@ import type { FeatureCollection, Geometry } from 'geojson';
 
 export type EraMode = '2026' | '2050';
 export type VisualMode = EraMode | 'winter';
-export type AlphaLevelId = 'roof' | 'living' | 'labs' | 'stylobate';
+export type LevelId = 'roof' | 'living' | 'labs' | 'stylobate';
 
-export interface AlphaLevelContent {
+export interface LevelContent {
   label: string;
   summary: string;
   title: string;
@@ -13,14 +13,17 @@ export interface AlphaLevelContent {
   school: string;
 }
 
-export interface AlphaTowerLevel extends AlphaLevelContent {
-  id: AlphaLevelId;
+export interface TowerLevel extends LevelContent {
+  id: LevelId;
   floors: readonly [first: number, last: number];
   elevation: readonly [low: number, high: number];
-  futureContent?: AlphaLevelContent;
+  futureContent?: LevelContent;
   future2050: string;
 }
-export type UniversityId = 'УУНиТ' | 'БГМУ' | 'УГНТУ' | 'БГПУ';
+export type UniversityId = 'УУНиТ' | 'БГМУ' | 'УГНТУ' | 'БГПУ им. М. Акмуллы' | 'БГАУ';
+export type TowerId = 'tower-tsiolkovsky' | 'tower-mendeleev' | 'tower-vernadsky' | 'tower-avicenna'
+  | 'tower-shen-ko' | 'tower-pythagoras' | 'tower-aristotle';
+export type CenterId = 'iq-park' | 'genome-center';
 export type LabDirection = 'ai-it' | 'uas' | 'biotech' | 'environment';
 export type QuizProfileId = 'architect' | 'uas-engineer' | 'berloga-developer' | 'bioengineer';
 export type FutureKind = 'eco-bridge' | 'quantum-dome' | 'eco-terraces' | 'shuttle-loop' | 'roof-port';
@@ -28,16 +31,22 @@ export type FutureKind = 'eco-bridge' | 'quantum-dome' | 'eco-terraces' | 'shutt
 /** [долгота, широта] — порядок GeoJSON и MapLibre */
 export type Coordinates = [number, number];
 
-export interface TowerInfo {
-  id: string;
+export interface BuildingInfo {
+  id: TowerId | CenterId;
   name: string;
   floors: number;
-  heightUnits: number;
   profile: string;
   universities: UniversityId[];
   schoolPrograms: string[];
   future2050: string;
   coordinates: Coordinates;
+}
+
+export interface TowerInfo extends BuildingInfo {
+  id: TowerId;
+  floors: 11 | 18 | 26 | 29;
+  heightUnits: number;
+  bearing: number;
 }
 
 export interface LabInfo {
@@ -48,12 +57,12 @@ export interface LabInfo {
   universities: UniversityId[];
   summary: string;
   schoolOpportunities: string;
-  buildingId: string;
+  buildingId: CenterId;
 }
 
 export interface RouteStop {
-  pathIndex?: number;
-  buildingId: string;
+  pathIndex: number;
+  buildingId: TowerId | CenterId | 'geo-stylobate' | 'geo-slope' | 'future-quantum-dome' | 'future-eco-bridge';
   title: string;
 }
 
@@ -89,7 +98,7 @@ export interface QuizProfile {
   id: QuizProfileId;
   title: string;
   description: string;
-  homeTowerId: string;
+  homeTowerId: TowerId;
 }
 
 export interface QuizQuestion {

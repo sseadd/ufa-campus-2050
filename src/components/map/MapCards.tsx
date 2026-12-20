@@ -1,5 +1,5 @@
 import { Building2, Dna, Drone, Gamepad2, RotateCcw, Snowflake, X } from 'lucide-react';
-import { IQ_PARK, LABS } from '../../data/campusData';
+import { BUILD_STATUS, LABS, MAIN_TOWER } from '../../data/campusData';
 import { useCampus } from '../../context/CampusContext';
 import type { MartenEasterEgg, RouteTrack } from '../../types/campus';
 import type { Building } from './mapController';
@@ -18,7 +18,7 @@ export function Walks({tracks,route,selectedId,choose,pick}: {tracks:RouteTrack[
     }) : <>
       <div aria-live="polite" className="px-2 pt-1">
         <h3 className="font-semibold">{route.title}</h3>
-        <p className="font-mono text-xs text-accent-ink mt-1">{route.distanceKm.toLocaleString('ru-RU')} км / {route.durationMin} мин пешком</p>
+        <p className="font-mono text-xs text-accent-ink mt-1">{route.distanceKm.toLocaleString('ru-RU', {minimumFractionDigits: 2})} км / ≈ {route.durationMin} мин пешком</p>
       </div>
       <ol className="my-1">{route.stops.map((stop,i)=><li key={stop.buildingId}>
         <button type="button" onClick={()=>pick(stop.buildingId)}><span>{i+1}</span>{stop.title}</button>
@@ -37,7 +37,8 @@ export function MapCard({building,egg,unlocked,close,exitFull}: {
   const {era} = useCampus();
   const labs = LABS.filter(l=>l.buildingId===building?.id);
   const info = building && 'profile' in building ? building : null;
-  const residents = info?.universities.length ? info.universities : IQ_PARK.universities;
+  const tower = building?.kind === 'tower';
+  const construction = tower || building?.kind === 'podium';
   return <>
     <div className="card-heading sticky top-0 flex items-center justify-between gap-2 bg-card">
       <h3 className="text-lg font-bold tracking-tight">{egg?.place ?? (building?.kind==='tower' ? `Башня «${building.name}»` : building?.name)}</h3>
@@ -49,17 +50,22 @@ export function MapCard({building,egg,unlocked,close,exitFull}: {
       <p>{egg.fact}</p>
     </>}
     {building && <>
-      <strong className="text-accent-ink">{building.floors ? <><span className="font-mono">{building.floors}</span> {building.floors===21 ? 'этаж' : [3,24].includes(building.floors) ? 'этажа' : 'этажей'}</> : 'Условное размещение на схеме'}</strong>
-      <p>{info?.profile ?? 'Общее основание семи башен с амфитеатром, коворкингами и зелёной кровлей.'}</p>
-      <h4>{info?.universities.length ? 'Вузы-резиденты' : 'Вузы-резиденты кампуса'}</h4>
-      <p>{residents.join(', ')}</p>
-      {labs.length>0 && <><h4>Лаборатории и программы</h4><ul>{labs.map(lab=><li key={lab.id}>{lab.name===building.name ? lab.specialization : lab.name}</li>)}</ul></>}
+      <strong className="text-accent-ink">{building.id==='iq-park' ? '7 и 15 этажей' : `${building.floors} ${building.floors===3 || building.floors===4 ? 'этажа' : 'этажей'}`}
+        {building.id===MAIN_TOWER.id && ' · почти 100 м'}
+        {era==='2026' && (construction ? ' · Строится' : ' · Работает')}
+      </strong>
+      {construction && era==='2026' && <p>{BUILD_STATUS}</p>}
+      {tower && <h4>Проектируемый профиль · авторская концепция</h4>}
+      <p>{info?.profile ?? 'В авторской модели у семи башен общее трёхэтажное основание с амфитеатром и зелёной кровлей.'}</p>
+      {info && info.universities.length>0 && <><h4>{tower ? 'Концепция резидентов' : 'Вузы-резиденты'}</h4>
+      <p>{info.universities.join(', ')}</p></>}
+      {labs.length>0 && <><h4>Лаборатории и программы</h4><ul>{labs.map(lab=><li key={lab.id}>{lab.name}</li>)}</ul></>}
       <h4>Для школьников</h4>
-      <p>{[...labs.map(l=>l.schoolOpportunities),...(info?.schoolPrograms ?? [])].join('. ') || 'В проекте кампуса предусмотрены мастерские и лектории для школьников.'}</p>
+      <p>{info?.schoolPrograms.join(' ') || 'На макете найдите место, где соединяются все семь башен.'}</p>
       {era==='2050' && <><h4 className="text-accent-ink">Трансформация к <span className="font-mono">2050</span> году</h4>
       <p>{info?.future2050 ?? 'С кровли стилобата к Белой спускаются каскадные оранжереи с биофильтрацией дождевой воды.'}</p>
       </>}
-      {building.id==='tower-alpha' && <a className="mt-3 flex min-h-11 items-center justify-center rounded-xl bg-accent font-semibold text-white" href="#tower"
+      {building.id===MAIN_TOWER.id && <a className="mt-3 flex min-h-11 items-center justify-center rounded-xl bg-accent font-semibold text-white" href="#tower"
         onClick={async event=>{
           event.preventDefault();
           await exitFull();

@@ -83,7 +83,7 @@ export function MapMarkers({control,route,future,found,pick}: Props) {
   },[control,route,future]);
   return <div ref={group} className="map-pins absolute inset-0 pointer-events-none">
     {route?.stops.map((stop,i)=><button type="button" className="walk-pin" key={stop.buildingId}
-      data-point={route.path[stop.pathIndex ?? (i ? route.path.length-1 : 0)].join(',')}
+      data-point={route.path[stop.pathIndex].join(',')}
       aria-label={`${i+1}. ${stop.title}`} onClick={()=>pick(stop.buildingId)}><span>{i+1}</span></button>)}
     {future && AIR_HUBS.map((name,i)=><span key={name} data-hub={i} className="hub-pin">{name}</span>)}
     {MARTEN_EGGS.map(egg=><button key={egg.id} type="button" className="egg-pin" data-point={egg.coordinates.join(',')}

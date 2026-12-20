@@ -2,27 +2,27 @@ import { lazy, Suspense, useRef, useState } from 'react';
 import { AnimatePresence, motion, useInView, useReducedMotion } from 'framer-motion';
 import { ArrowDownUp, GraduationCap, MousePointer2, RotateCcw, Sparkles } from 'lucide-react';
 import { useCampus } from '../context/CampusContext';
-import { ALPHA_TOWER, ALPHA_TOWER_LEVELS as levels } from '../data/campusData';
-import type { AlphaLevelId, AlphaTowerLevel } from '../types/campus';
+import { MAIN_HEIGHT_LABEL, MAIN_TOWER, TOWER_LEVELS as levels } from '../data/campusData';
+import type { LevelId, TowerLevel } from '../types/campus';
 import { ModelErrorBoundary } from './ModelErrorBoundary';
 import { SnowCap } from './WinterOverlay';
 
-const AlphaScene = lazy(() => import('./tower/AlphaScene'));
+const TowerScene = lazy(() => import('./tower/TowerScene'));
 const stops = Object.values(levels);
 
-function altitude({ elevation: [lo, hi] }: AlphaTowerLevel) {
-  return `+${lo}${lo === hi ? '' : `–${hi}`} м`;
+function altitude({ id, elevation: [lo, hi] }: TowerLevel) {
+  return id === 'roof' ? MAIN_HEIGHT_LABEL : `${lo}–${hi} м`;
 }
 
-function floors(level: AlphaTowerLevel) {
+function floors(level: TowerLevel) {
   return level.id === 'roof' ? `Крыша · ${level.floors[0]} этаж` : level.label;
 }
 
-function content(level: AlphaTowerLevel, future: boolean) {
+function content(level: TowerLevel, future: boolean) {
   return future && level.futureContent ? level.futureContent : level;
 }
 
-function LevelCard({ level }: { level: AlphaTowerLevel }) {
+function LevelCard({ level }: { level: TowerLevel }) {
   const { era, winterEnabled } = useCampus();
   const reduced = useReducedMotion();
   const info = content(level, era === '2050');
@@ -60,13 +60,13 @@ function LevelCard({ level }: { level: AlphaTowerLevel }) {
   );
 }
 
-function LiftPanel({ selected, onSelect }: { selected: AlphaLevelId; onSelect: (id: AlphaLevelId) => void }) {
+function LiftPanel({ selected, onSelect }: { selected: LevelId; onSelect: (id: LevelId) => void }) {
   const { winterEnabled, era } = useCampus();
   return (
     <div className="relative rounded-3xl border border-border bg-card p-3 shadow-(--card-shadow)">
       <SnowCap />
       <h3 className="mb-1.5 flex items-center gap-2 px-1.5 font-semibold tracking-tight">
-        <ArrowDownUp aria-hidden size={19} className="text-accent-ink" />Пульт-лифт башни «{ALPHA_TOWER.name}»
+        <ArrowDownUp aria-hidden size={19} className="text-accent-ink" />Пульт-лифт башни «{MAIN_TOWER.name}»
       </h3>
       <div className="relative grid gap-0.5 before:absolute before:inset-y-[12%] before:left-[25px] before:w-px before:bg-slate-300">
         {stops.map((level, index) => {
@@ -97,12 +97,12 @@ const loading = <div role="status" className="grid h-full place-items-center tex
 export default function TowerInspector3D() {
   const { visualMode, era } = useCampus();
   const reduced = Boolean(useReducedMotion());
-  const [selected, setSelected] = useState<AlphaLevelId>('labs');
-  const [hovered, setHovered] = useState<AlphaLevelId | null>(null);
+  const [selected, setSelected] = useState<LevelId>('labs');
+  const [hovered, setHovered] = useState<LevelId | null>(null);
   const [view, setView] = useState({focus: false});
   const frame = useRef<HTMLDivElement>(null);
   const ready = useInView(frame, { once: true, margin: '350px 0px' });
-  const select = (id: AlphaLevelId) => {
+  const select = (id: LevelId) => {
     setSelected(id);
     setHovered(null);
     setView({focus: true});
@@ -127,7 +127,7 @@ export default function TowerInspector3D() {
           </div>
           <div className={`absolute inset-x-0 top-20 bottom-11 sm:top-[76px] ${hovered ? 'cursor-pointer' : 'cursor-grab active:cursor-grabbing'}`} onPointerLeave={() => setHovered(null)}>
             {ready && <Suspense fallback={loading}>
-              <AlphaScene selected={levels[selected]} hovered={hovered} onHover={setHovered} onSelect={select}
+              <TowerScene selected={levels[selected]} hovered={hovered} onHover={setHovered} onSelect={select}
                 mode={visualMode} future={era === '2050'} reduced={reduced} view={view} />
             </Suspense>}
           </div>

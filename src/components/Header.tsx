@@ -2,13 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion, useReducedMotion, type Variants } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
 import { useCampus } from '../context/CampusContext';
+import { MAIN_TOWER } from '../data/campusData';
 import { EraSwitch } from './EraSwitch';
 import { KuraiLogo } from './KuraiLogo';
 
 const NAV_ITEMS = [
-  { id: 'map', label: '3D-Карта' },
-  { id: 'tower', label: 'Башня Альфа' },
-  { id: 'labs', label: 'Лаборатории' },
+  { id: 'map', label: '3D-карта' },
+  { id: 'tower', label: `Башня ${MAIN_TOWER.name}` },
 ] as const;
 
 const UNDERLINE_SPRING = { type: 'spring', stiffness: 420, damping: 26, mass: 0.6 } as const;

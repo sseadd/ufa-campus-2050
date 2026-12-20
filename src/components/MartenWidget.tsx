@@ -110,8 +110,13 @@ export function MartenWidget({ className }: { className: string }) {
                 className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white to-transparent"
               />
 
-              <div className="flex items-center justify-between gap-3 border-b border-slate-200/70 py-2 pr-3 pl-4">
-                <h2 className="text-[14px] font-semibold text-slate-900">Куница Уфы — гербовая коллекция</h2>
+              <div className="flex items-start justify-between gap-3 border-b border-slate-200/70 py-2.5 pr-3 pl-4">
+                <div>
+                  <h2 className="text-[14px] font-semibold text-slate-900">Куница Уфы — гербовая коллекция</h2>
+                  <p className="mt-0.5 text-[11.5px] leading-snug text-slate-500">
+                    Соберите всех 5 куниц на карте — вас ждёт праздничный сюрприз!
+                  </p>
+                </div>
                 <button
                   type="button"
                   aria-label="Закрыть коллекцию"
@@ -218,18 +223,14 @@ export function MartenWidget({ className }: { className: string }) {
                     </motion.button>
                   </>
                 ) : (
-                  <><button
+                  <button
                     type="button"
                     onClick={handleGoToMap}
-                    className="flex h-9 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white/80 text-[13px] font-semibold text-slate-700 transition-[background-color,border-color,transform] duration-200 hover:border-slate-300 hover:bg-slate-50 active:scale-[0.98]"
+                    className="flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white/80 text-[13px] font-semibold text-slate-700 transition-[background-color,border-color,transform] duration-200 hover:border-slate-300 hover:bg-slate-50 active:scale-[0.98]"
                   >
                     <MapPin size={15} strokeWidth={2} aria-hidden="true" />
                     Искать куниц на 3D-карте
                   </button>
-                  <button type="button" data-winter-button aria-pressed={winterEnabled} onClick={handleToWinter}
-                    className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent-soft text-[13px] font-semibold text-accent-ink hover:brightness-95">
-                    <Snowflake size={16} aria-hidden/>{winterEnabled ? 'Выключить новогодний режим' : 'Демо-режим для жюри'}
-                  </button></>
                 )}
               </div>
             </motion.div>
@@ -255,14 +256,14 @@ export function MartenWidget({ className }: { className: string }) {
           whileHover={{ y: -2 }}
           whileTap={{ scale: 0.95 }}
           transition={{ type: 'spring', stiffness: 480, damping: 26 }}
-          className="relative flex h-12 cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-white/95 pr-3 pl-1 text-left shadow-[0_12px_34px_-10px_rgba(15,23,42,0.22)] backdrop-blur-xl transition-colors hover:border-amber-300 sm:h-14 sm:gap-2"
+          className="relative flex h-[52px] cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-white/95 pr-3.5 pl-1 text-left shadow-[0_12px_34px_-10px_rgba(15,23,42,0.22)] backdrop-blur-xl transition-colors hover:border-amber-300 sm:h-[60px] sm:gap-2"
         >
           <span
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-white to-transparent"
           />
 
-          <span className="relative flex size-10 shrink-0 items-center justify-center sm:size-12">
+          <span className="relative flex size-11 shrink-0 items-center justify-center sm:size-[52px]">
             {allFound && (
               <motion.span
                 aria-hidden="true"
@@ -305,7 +306,7 @@ export function MartenWidget({ className }: { className: string }) {
                 <line x1="60.5" y1="32" x2="62.5" y2="32" />
               </g>
             </svg>
-            <MartenIllustration hovered={hovered || open} className="relative size-9" />
+            <MartenIllustration hovered={hovered || open} className="relative size-[62%]" />
           </span>
 
           <span className="flex flex-col leading-none">

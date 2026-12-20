@@ -1,52 +1,21 @@
-import { useEffect, useRef, type PointerEvent } from 'react';
+import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useCampus } from '../context/CampusContext';
 import { useOverlayHost } from './useOverlayHost';
 
 const shapes = [
-  'M0 8 Q12 3 32 5 T65 5 Q80 3 100 8 V16 H0Z',
-  'M0 8 Q13 10 31 6 C54 0 73 2 83 6 Q91 9 100 8 V16 H0Z',
-  'M0 8 Q16 4 29 7 T60 7 Q72 5 100 8 V16 H0Z',
-  'M0 8 Q19 11 31 8 T62 5 Q88 4 100 8 V16 H0Z',
+  'M0 8 C15 8 18 1 35 2 S64 13 79 7 Q91 4 100 8 V16 H0Z',
+  'M0 8 Q13 12 31 6 C54 -2 73 2 83 6 Q91 9 100 8 V16 H0Z',
+  'M0 8 Q16 1 29 6 T60 7 Q78 0 100 8 V16 H0Z',
+  'M0 8 Q19 13 31 8 T62 3 Q88 1 100 8 V16 H0Z',
 ];
 
 export function SnowCap({ segments = 8 }: { segments?: number }) {
   const { winterEnabled } = useCampus();
-  const pending = useRef(new Map<HTMLElement, number>());
-  useEffect(() => {
-    const timers = pending.current;
-    return () => {
-      timers.forEach(id => window.clearTimeout(id));
-      timers.clear();
-    };
-  }, [winterEnabled]);
-  function melt(event: PointerEvent<HTMLSpanElement>) {
-    const bank = event.currentTarget;
-    window.clearTimeout(pending.current.get(bank));
-    pending.current.delete(bank);
-    bank.dataset.melt = '';
-  }
-  function settle(event: PointerEvent<HTMLSpanElement>) {
-    const bank = event.currentTarget;
-    if (pending.current.has(bank)) return;
-    // Даже короткое касание должно успеть растопить снег до начала восстановления.
-    pending.current.set(bank, window.setTimeout(() => {
-      delete bank.dataset.melt;
-      pending.current.delete(bank);
-    }, 240));
-  }
   if (!winterEnabled) return null;
   return <span aria-hidden="true" className="snow-cap">
     {Array.from({ length: segments }, (_, i) => (
-      <span key={i} className="snow-bank"
-        onPointerEnter={melt}
-        onPointerDown={event => {
-          const bank = event.currentTarget;
-          melt(event);
-          if (bank.hasPointerCapture(event.pointerId)) bank.releasePointerCapture(event.pointerId);
-        }}
-        onPointerUp={event => { if (event.pointerType === 'touch') settle(event); }}
-        onPointerLeave={settle} onPointerCancel={settle}>
+      <span key={i} className="snow-bank">
         <svg viewBox="0 0 100 16" preserveAspectRatio="none"><path d={shapes[i % shapes.length]} /></svg>
       </span>
     ))}
@@ -56,6 +25,46 @@ export function SnowCap({ segments = 8 }: { segments?: number }) {
 export function WinterOverlay() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const host = useOverlayHost() ?? document.body;
+
+  // Снег прозрачен для кликов. Один обработчик на все шапки, без рендеров React.
+  useEffect(() => {
+    const caps = document.getElementsByClassName('snow-cap');
+    let x = 0, y = 0, frame = 0;
+    let active: Element | undefined;
+    function update() {
+      frame = 0;
+      let next: Element | undefined;
+      for (const cap of caps) {
+        const r = cap.getBoundingClientRect();
+        if (y < r.top || y > r.bottom + 6 || x < r.left || x >= r.right) continue;
+        next = cap.children[Math.floor((x - r.left) / r.width * cap.childElementCount)];
+        break;
+      }
+      if (next === active) return;
+      active?.removeAttribute('data-melt');
+      active = next;
+      active?.setAttribute('data-melt', '');
+    }
+    function move(event: PointerEvent) {
+      x = event.clientX;
+      y = event.clientY;
+      frame ||= requestAnimationFrame(update);
+    }
+    function clear() {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      active?.removeAttribute('data-melt');
+      active = undefined;
+    }
+    const controller = new AbortController();
+    const options = { passive: true, signal: controller.signal };
+    document.addEventListener('pointermove', move, options);
+    document.addEventListener('pointerleave', clear, options);
+    document.addEventListener('pointercancel', clear, options);
+    document.addEventListener('pointerup', clear, options);
+    window.addEventListener('scroll', clear, options);
+    return () => { controller.abort(); clear(); };
+  }, []);
 
   useEffect(() => {
     const node = canvas.current!;
@@ -76,7 +85,6 @@ export function WinterOverlay() {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const flakes = Array.from({length:180},()=>({
       x:Math.random(), y:Math.random(), r:1.4+Math.random()*3, phase:Math.random()*Math.PI*2,
-      alpha:0.55+Math.random()*0.4,
     }));
     let width=0, height=0, count=0, frame=0, last=0, time=0;
     function draw(now:number) {
@@ -89,7 +97,6 @@ export function WinterOverlay() {
         f.y=(f.y+dt*(22+f.r*15)/(height+8))%1;
         const x=f.x*width+12*Math.sin(time*0.85+f.phase);
         const y=f.y*(height+8)-4;
-        ctx.globalAlpha=f.alpha;
         ctx.drawImage(sprite,x-f.r,y-f.r,f.r*2,f.r*2);
       }
       if (!reduced.matches && !document.hidden) frame=requestAnimationFrame(draw);

@@ -9,7 +9,7 @@ const POSITRON = 'https://tiles.openfreemap.org/styles/positron';
 const layer = 'campus-buildings';
 export type MapStatus = 'loading' | 'online' | 'local' | 'lost' | 'failed';
 export type Building = typeof MAP_BUILDINGS[number];
-export const buildingLabel = (b: Building) => `${b.name}${b.floors ? ` · ${b.floors} эт.` : ''}`;
+export const buildingLabel = (b: Building) => `${b.name} · ${b.id === 'iq-park' ? '7 и 15' : b.floors} эт.`;
 
 type Handlers = {
   status: (status: MapStatus) => void;
@@ -117,7 +117,7 @@ export function createMap(frame: HTMLElement, container: HTMLElement, tooltip: H
   function frameCampus() {
     if (!layers || framed || !visible) return;
     framed = true;
-    // На узком экране точка обзора у памятника оставляет квартал вне кадра.
+    // Оставляем место для панелей управления на узком экране.
     const point = map.project(COURT);
     if (point.x > container.clientWidth - 150 || point.y > container.clientHeight - 150) {
       map.easeTo({ center:COURT, offset:frame.clientWidth>860 ? [70,0] : [0,0], duration: reduced ? 0 : 950 });

@@ -3,7 +3,11 @@ import { AIR_CORRIDOR, BRIDGE_CABLES } from '../../data/campusData';
 
 // Обычный line в MapLibre лежит на земле. Для вант и пунктира используем
 // матрицу той же камеры и глубину сцены, без второго Canvas или WebGL-контекста.
-export function elevatedLines(progress: () => number, hubs: number[][], winter: () => boolean): CustomLayerInterface {
+export function elevatedLines(
+  progress: () => number,
+  hubs: number[][],
+  winter: () => boolean,
+): CustomLayerInterface {
   const cables = BRIDGE_CABLES.map(([a, b]) => [MercatorCoordinate.fromLngLat(a, 78), MercatorCoordinate.fromLngLat(b, 22)]);
   const start = MercatorCoordinate.fromLngLat(AIR_CORRIDOR.from, AIR_CORRIDOR.altitude);
   const end = MercatorCoordinate.fromLngLat(AIR_CORRIDOR.to, AIR_CORRIDOR.landing);
@@ -46,7 +50,7 @@ export function elevatedLines(progress: () => number, hubs: number[][], winter: 
         for (let i=0; i<4; i++) vertices[n++] = matrix[i]*x + matrix[4+i]*y + matrix[8+i]*z + matrix[12+i];
       }
       for (const cable of cables) for (const v of cable) vertex(v.x, v.y, v.z*p);
-      const first = n / 4;
+      const cableVertices = n / 4;
       function dash(t: number) {
         vertex(start.x+(end.x-start.x)*t, start.y+(end.y-start.y)*t, start.z+(end.z-start.z)*t + start.z*t*(1-t));
       }
@@ -71,16 +75,21 @@ export function elevatedLines(progress: () => number, hubs: number[][], winter: 
         }
         n += 16;
       }
+      const total = n / 4;
       gl.useProgram(program);
       gl.bindVertexArray(array);
       gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
-      gl.bufferSubData(gl.ARRAY_BUFFER,0,vertices,0,n);
-      if (winter()) gl.uniform4f(color,0.01*p,0.52*p,0.78*p,p);
-      else gl.uniform4f(color,0.03*p,0.36*p,0.35*p,p);
-      gl.drawArrays(gl.LINES,0,first);
-      if (winter()) gl.uniform4f(color,0.96*p,0.62*p,0.04*p,p);
-      else gl.uniform4f(color,0.016*p,0.47*p,0.34*p,p);
-      gl.drawArrays(gl.TRIANGLES,first,n/4-first);
+      if (n > 0) gl.bufferSubData(gl.ARRAY_BUFFER,0,vertices,0,n);
+      if (cableVertices > 0) {
+        if (winter()) gl.uniform4f(color,0.01*p,0.52*p,0.78*p,p);
+        else gl.uniform4f(color,0.03*p,0.36*p,0.35*p,p);
+        gl.drawArrays(gl.LINES,0,cableVertices);
+      }
+      if (total > cableVertices) {
+        if (winter()) gl.uniform4f(color,0.96*p,0.62*p,0.04*p,p);
+        else gl.uniform4f(color,0.016*p,0.47*p,0.34*p,p);
+        gl.drawArrays(gl.TRIANGLES,cableVertices,total-cableVertices);
+      }
       gl.bindVertexArray(null);
     },
     onRemove(_, gl) {

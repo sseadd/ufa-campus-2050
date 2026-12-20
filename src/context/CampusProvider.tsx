@@ -102,7 +102,7 @@ export function CampusProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const toggleEra = useCallback(() => {
-    setEraState((prev) => (prev === '2026' ? '2050' : '2026'));
+    setEraState((current) => (current === '2026' ? '2050' : '2026'));
   }, []);
 
   const findMarten = useCallback((id: string) => {

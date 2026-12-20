@@ -158,6 +158,9 @@ export function setupCampusLayers(map: Map, hubs: number[][]) {
   function paintLoop() {
     map.setPaintProperty('future-loop','line-gradient',['case',['<=',['line-progress'],progress],winter?'#0284C7':'#10B981','transparent'],paint);
   }
+  function applyGrowth() {
+    for (const {id} of MAP_BUILDINGS) map.setFeatureState({ source:'campus', id }, { growth: progress });
+  }
   return {
     theme(future:boolean,snow:boolean) {
       winter = snow;
@@ -182,13 +185,15 @@ export function setupCampusLayers(map: Map, hubs: number[][]) {
       if (p!==0 && p!==1 && (now-lastLine < 1000/30-1 || Math.abs(lastProgress-p)<0.001)) return;
       lastLine = now;
       lastProgress = p;
-      for (const {id} of MAP_BUILDINGS) map.setFeatureState({ source:'campus', id }, { growth:p });
+      applyGrowth();
       paintLoop();
       map.setPaintProperty('future-loop','line-opacity',p,paint);
       const opacity = Math.min(1, Math.max(0, (p-0.95)*20));
       map.setPaintProperty('future-shuttles','circle-opacity',opacity,paint);
       map.setPaintProperty('future-shuttles','circle-stroke-opacity',opacity,paint);
     },
-    move(phase: number) { void shuttles.setData(movingPoints(phase)); },
+    move(phase: number) {
+      void shuttles.setData(movingPoints(phase));
+    },
   };
 }

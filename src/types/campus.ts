@@ -24,7 +24,7 @@ export type UniversityId = 'УУНиТ' | 'БГМУ' | 'УГНТУ' | 'БГПУ 
 export type TowerId = 'tower-tsiolkovsky' | 'tower-mendeleev' | 'tower-vernadsky' | 'tower-avicenna'
   | 'tower-shen-ko' | 'tower-pythagoras' | 'tower-aristotle';
 export type CenterId = 'iq-park' | 'genome-center';
-export type LabDirection = 'ai-it' | 'uas' | 'biotech' | 'environment';
+export type LabStatus = 'active' | 'project';
 export type QuizProfileId = 'architect' | 'uas-engineer' | 'berloga-developer' | 'bioengineer';
 export type FutureKind = 'eco-bridge' | 'quantum-dome' | 'eco-terraces' | 'shuttle-loop' | 'roof-port';
 
@@ -49,15 +49,26 @@ export interface TowerInfo extends BuildingInfo {
   bearing: number;
 }
 
+export interface LabEraInfo {
+  /** Короткая метка места: действующая площадка в 2026 или форма к 2050. */
+  place: string;
+  /** Ровно два предложения о том, что здесь происходит. */
+  summary: string;
+  /** Одна короткая строка для школьников 5–8 классов. */
+  school: string;
+}
+
 export interface LabInfo {
   id: string;
   name: string;
-  direction: LabDirection;
-  specialization: string;
-  universities: UniversityId[];
-  summary: string;
-  schoolOpportunities: string;
-  buildingId: CenterId;
+  /** active — подтверждённая площадка в 2026; project — концепция башни. */
+  status: LabStatus;
+  /** Действующий корпус для кнопки «Показать на 3D-карте». */
+  buildingId?: CenterId;
+  /** Проектируемая башня для проектных направлений. */
+  towerId?: TowerId;
+  now: LabEraInfo;
+  future: LabEraInfo;
 }
 
 export interface RouteStop {

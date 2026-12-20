@@ -9,10 +9,11 @@ import { KuraiLogo } from './KuraiLogo';
 const NAV_ITEMS = [
   { id: 'map', label: '3D-карта' },
   { id: 'tower', label: `Башня ${MAIN_TOWER.name}` },
+  { id: 'labs', label: 'Лаборатории' },
 ] as const;
 
 const UNDERLINE_SPRING = { type: 'spring', stiffness: 420, damping: 26, mass: 0.6 } as const;
-const SM_QUERY = '(min-width: 640px)';
+const LG_QUERY = '(min-width: 1024px)';
 const BLOOM_FIRST_DELAY_MS = 800;
 const BLOOM_PERIOD_MS = 6000;
 const BLOOM_OPEN_MS = 2600;
@@ -28,9 +29,12 @@ function scrollToSection(id: string): void {
     return;
   }
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // У документа уже есть scroll-padding под шапку. Для разреза выравниваем
-  // начало содержимого, чтобы не сложить его с отступами самой секции.
-  const start = id === 'tower' ? target.firstElementChild ?? target : target;
+  // У документа уже есть scroll-padding под шапку. Для длинных секций выравниваем
+  // начало содержимого, чтобы не складывать его с отступами самой секции.
+  const start =
+    id === 'tower' || id === 'labs' || id === 'simulator'
+      ? target.firstElementChild ?? target
+      : target;
   start.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
 }
 
@@ -67,7 +71,7 @@ export function Header() {
   }, [era, reduceMotion]);
 
   useEffect(() => {
-    const query = window.matchMedia(SM_QUERY);
+    const query = window.matchMedia(LG_QUERY);
     const onChange = (event: MediaQueryListEvent) => {
       if (event.matches) {
         setMenuOpen(false);
@@ -101,7 +105,7 @@ export function Header() {
         <div className="relative">
           <div
             data-header-capsule
-            className="relative mx-auto mt-4 grid h-16 max-w-7xl grid-cols-[1fr_auto] items-center gap-3 rounded-2xl border border-slate-200/70 bg-white/80 px-3.5 shadow-[0_8px_30px_rgba(15,23,42,0.04)] backdrop-blur-xl sm:grid-cols-[1fr_auto_1fr] sm:px-5 lg:gap-4"
+            className="relative mx-auto mt-4 grid h-16 max-w-7xl grid-cols-[1fr_auto] items-center gap-3 rounded-2xl border border-slate-200/70 bg-white/80 px-3.5 shadow-[0_8px_30px_rgba(15,23,42,0.04)] backdrop-blur-xl sm:px-5 lg:grid-cols-[1fr_auto_1fr] lg:gap-4"
           >
             <div
               aria-hidden="true"
@@ -140,7 +144,7 @@ export function Header() {
             <nav
               data-desktop-nav
               aria-label="Разделы сайта"
-              className="relative hidden items-center justify-self-center sm:flex sm:gap-0 lg:gap-1"
+              className="relative hidden items-center justify-self-center lg:flex lg:gap-1"
             >
               {NAV_ITEMS.map((item) => (
                 <motion.a
@@ -155,7 +159,7 @@ export function Header() {
                     event.preventDefault();
                     handleNavigate(item.id);
                   }}
-                  className="relative rounded-lg px-2 py-2 text-[13px] font-medium whitespace-nowrap text-slate-600 transition-colors duration-200 hover:text-accent-ink focus-visible:text-accent-ink lg:px-3.5 lg:text-sm"
+                  className="relative rounded-lg px-3.5 py-2 text-sm font-medium whitespace-nowrap text-slate-600 transition-colors duration-200 hover:text-accent-ink focus-visible:text-accent-ink"
                 >
                   {item.label}
                   <motion.span
@@ -163,7 +167,7 @@ export function Header() {
                     aria-hidden="true"
                     variants={underlineVariants}
                     style={{ originX: 0 }}
-                    className="pointer-events-none absolute inset-x-2 bottom-0.5 h-0.5 rounded-full bg-accent lg:inset-x-3.5"
+                    className="pointer-events-none absolute inset-x-3.5 bottom-0.5 h-0.5 rounded-full bg-accent"
                   />
                 </motion.a>
               ))}
@@ -182,7 +186,7 @@ export function Header() {
                 aria-controls="mobile-menu"
                 whileTap={{ scale: 0.92 }}
                 onClick={() => setMenuOpen((value) => !value)}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-700 transition-colors duration-200 hover:bg-slate-100 sm:hidden"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-700 transition-colors duration-200 hover:bg-slate-100 lg:hidden"
               >
                 {menuOpen ? <X size={20} strokeWidth={1.75} /> : <Menu size={20} strokeWidth={1.75} />}
               </motion.button>
@@ -198,7 +202,7 @@ export function Header() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.18, ease: 'easeOut' }}
-                className="absolute inset-x-0 top-full mt-2 rounded-2xl border border-slate-200/70 bg-white/90 p-3 shadow-[0_8px_30px_rgba(15,23,42,0.08)] backdrop-blur-xl sm:hidden"
+                className="absolute inset-x-0 top-full mt-2 rounded-2xl border border-slate-200/70 bg-white/90 p-3 shadow-[0_8px_30px_rgba(15,23,42,0.08)] backdrop-blur-xl lg:hidden"
               >
                 <nav aria-label="Разделы сайта" className="flex flex-col">
                   {NAV_ITEMS.map((item) => (

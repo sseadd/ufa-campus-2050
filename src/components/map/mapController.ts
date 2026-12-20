@@ -101,7 +101,12 @@ export function createMap(frame: HTMLElement, container: HTMLElement, tooltip: H
     }
     schedule();
   }
-  function configure(future: boolean, pause: boolean, reduceMotion: boolean, snow: boolean) {
+  function configure(
+    future: boolean,
+    pause: boolean,
+    reduceMotion: boolean,
+    snow: boolean,
+  ) {
     if (winter!==snow || +future!==target) layers?.theme(future,snow);
     winter = snow;
     paused = pause;

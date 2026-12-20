@@ -8,6 +8,8 @@ import { HeroSection } from './components/HeroSection';
 import { MartenWidget } from './components/MartenWidget';
 import { Preloader } from './components/Preloader';
 import { WinterOverlay } from './components/WinterOverlay';
+import { LabsCatalog } from './components/LabsCatalog';
+import { FutureSimulator } from './components/FutureSimulator';
 
 const SCENE_SETTLE_TIMEOUT_MS = 3500;
 const CampusMap3D = lazy(() => import('./components/CampusMap3D'));
@@ -51,7 +53,7 @@ function AppShell({ isInert = false, allowModel, onModelSettled }: AppShellProps
             </Suspense>
           </div>
         </section>
-        <section id="tower" className="scroll-mt-24 pt-20 pb-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto" aria-labelledby="tower-heading" tabIndex={-1}>
+        <section id="tower" className="scroll-mt-28 pt-20 pb-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto" aria-labelledby="tower-heading" tabIndex={-1}>
           <div className="mb-6">
             <div className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 font-mono text-[11px] font-semibold text-accent-ink sm:text-xs">
               <Layers size={16} aria-hidden className="shrink-0" />
@@ -68,6 +70,8 @@ function AppShell({ isInert = false, allowModel, onModelSettled }: AppShellProps
             <TowerInspector3D />
           </Suspense>
         </section>
+        <LabsCatalog />
+        <FutureSimulator />
       </main>
       {winterEnabled && <WinterOverlay />}
       <MartenWidget className="fixed bottom-5 right-5 z-40" />

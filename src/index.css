@@ -60,6 +60,7 @@
   --color-accent-strong: var(--accent-strong);
   --color-accent-ink: var(--accent-ink);
   --color-gold: var(--accent-gold);
+  --color-on-accent: var(--on-accent);
 }
 
 /* --accent-ink: тёмный оттенок акцента, на котором белый текст проходит контраст 4.5:1 */

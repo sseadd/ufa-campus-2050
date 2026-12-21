@@ -120,8 +120,17 @@ export function CampusProvider({ children }: { children: ReactNode }) {
   const scrollToObjectOnMap = useCallback((objectId: string) => {
     setSelectedObjectId(objectId);
     requestMapFocus((n) => n + 1);
-    const section = document.getElementById(MAP_SECTION_ID);
-    section?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const behavior: ScrollBehavior = reduceMotion ? 'auto' : 'smooth';
+    const map = document.querySelector<HTMLElement>('.campus-map');
+    if (map === null) {
+      document.getElementById(MAP_SECTION_ID)?.scrollIntoView({ behavior, block: 'start' });
+      return;
+    }
+    const rect = map.getBoundingClientRect();
+    const centered = window.scrollY + rect.top + (rect.height - window.innerHeight) / 2;
+    const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    window.scrollTo({ top: Math.min(Math.max(0, centered), maxScroll), behavior });
   }, []);
 
   const visualMode: VisualMode = winterEnabled ? 'winter' : era;
@@ -162,4 +171,3 @@ export function CampusProvider({ children }: { children: ReactNode }) {
 
   return <CampusContext.Provider value={value}>{children}</CampusContext.Provider>;
 }
-

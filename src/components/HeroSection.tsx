@@ -407,17 +407,6 @@ export function HeroSection({ allowModel, onModelSettled }: HeroSectionProps) {
               ))}
             </dl>
           </motion.div>
-          {!future && <div className="-mt-6 text-xs leading-relaxed text-ink-muted min-[880px]:col-start-1 min-[880px]:row-start-2 min-[880px]:mt-4">
-            <p>Имена башен и высотные группы опубликованы. Их привязка на схеме, научные профили и распределение вузов — авторская концепция.</p>
-            <details className="mt-1 [&_a]:text-accent-ink [&_a]:underline">
-              <summary className="w-fit cursor-pointer py-1 font-semibold text-accent-ink">Источники и сроки строительства</summary>
-              <p>На сайте кампуса: <a href="https://campusufa.ru/news/1726" target="_blank" rel="noreferrer">имена башен и площадь</a>,{' '}
-                <a href="https://campusufa.ru/news/1878" target="_blank" rel="noreferrer">лаборатории и центры</a>,{' '}
-                <a href="https://campusufa.ru/news/1882" target="_blank" rel="noreferrer">ход стройки на 11 декабря 2026 года</a>.</p>
-              <p className="mt-1">В модели использованы <a href="https://www.bashinform.ru/news/obrazovanie/2025-07-24/stroitelstvo-vtoroy-ocheredi-mezhvuzovskogo-kampusa-ufy-idet-po-planu-4324976" target="_blank" rel="noreferrer">четыре группы этажности</a>. Стилобат показан трёхэтажным. Поэтажная схема условная.</p>
-              <p className="mt-1"><a href="https://ufa.bfm.ru/news/68117" target="_blank" rel="noreferrer">План заселения</a> объявили в апреле 2026 года. В разделе <a href="https://campusufa.ru/infrastructure" target="_blank" rel="noreferrer">«Инфраструктура»</a> для ввода комплекса указан другой срок — декабрь 2028 года. Даты могут измениться.</p>
-            </details>
-          </div>}
           <motion.div
             id="campus-model"
             tabIndex={-1}

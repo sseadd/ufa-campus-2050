@@ -114,24 +114,19 @@
 [data-era="winter"] [data-marten-ring] { stroke:var(--accent); }
 
 .snow-cap {
-  position:absolute; inset:auto 12px calc(100% - 5px); height:19px; z-index:2;
-  display:flex; pointer-events:none; transform-origin:bottom;
-  filter:drop-shadow(0 -1px 1px color-mix(in srgb, var(--accent) 55%, transparent)) drop-shadow(0 2px 2px color-mix(in srgb, var(--accent) 28%, transparent));
-  animation:snow-settle 1.6s ease-out both;
+  position:absolute; inset:auto 7px calc(100% - 7px); height:24px; z-index:2;
+  pointer-events:none; transform-origin:50% 72%;
+  filter:drop-shadow(0 1px 1.5px #52789b40);
+  transition:opacity 1.5s ease-out, transform 1.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.snow-bank { position:relative; flex:1; pointer-events:none; }
-.snow-bank svg {
-  position:absolute; bottom:0; left:-1%; width:102%; height:100%; pointer-events:none;
-  fill:var(--color-card); transform-origin:bottom;
-  transition:opacity 1s .65s, transform 1.2s .65s;
+@starting-style { .snow-cap { opacity:0; transform:scaleY(.08); } }
+.snow-bank {
+  opacity:0; transform:translateY(-20px);
+  transition:opacity 1s .5s, transform 1.2s .5s;
 }
-.snow-bank:first-child svg { clip-path:ellipse(100% 90% at 100% 100%); }
-.snow-bank:last-child svg { clip-path:ellipse(100% 90% at 0 100%); }
-.snow-bank[data-melt] svg { opacity:0; transform:scaleY(.12); transition-duration:220ms; transition-delay:0s; }
-@keyframes snow-settle { from { opacity:0; transform:scaleY(.1); } to { opacity:1; transform:scaleY(1); } }
+.snow-bank[data-melt] { opacity:1; transform:none; transition:opacity .35s, transform .45s ease-out; }
 @media (prefers-reduced-motion:reduce) {
-  .snow-cap { animation:none; }
-  .snow-bank svg, .snow-bank[data-melt] svg { transition:none; }
+  .snow-cap, .snow-bank, .snow-bank[data-melt] { transition:none; }
 }
 
 @media (min-width:1024px) and (max-width:1239px) {

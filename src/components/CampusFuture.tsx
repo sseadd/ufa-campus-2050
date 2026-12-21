@@ -1,8 +1,10 @@
 import { memo, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { CatmullRomCurve3, Color, Group, InstancedMesh, MathUtils, Object3D, Vector3 } from 'three';
+import { CatmullRomCurve3, Color, Group, InstancedMesh, Object3D, Vector3 } from 'three';
 import { perimeter, petals, ROOF, TAU } from './campusGeometry';
 import { useCampus } from '../context/CampusContext';
+import { Fins, RoofDeck } from './tower/TowerFeatures';
+import { TOWER_LEVELS } from '../data/campusData';
 
 const ring = [...petals].sort((a, b) => a.angle - b.angle);
 const dominant = petals[0];
@@ -96,55 +98,25 @@ function ShuttleLoop({ paused }: { paused: boolean }) {
   );
 }
 
-function SolarPort({ paused }: { paused: boolean }) {
-  const {winterEnabled} = useCampus();
-  const dome = useRef<Group>(null);
-  const drone = useRef<Group>(null);
-  const time = useRef(0);
-  useFrame((_, dt) => {
-    if (!dome.current || !drone.current) return;
-    if (!paused) time.current += dt;
-    const t = time.current;
-    dome.current.scale.y = paused ? 1 : MathUtils.damp(dome.current.scale.y, 1, 5, dt);
-    drone.current.position.set(Math.sin(t) * 0.68, 0.54 + Math.sin(3 * t) * 0.075, Math.cos(t) * 0.42);
-    drone.current.rotation.y = t;
-  });
+function DominantFeatures({ paused }: { paused: boolean }) {
+  const [base, top] = TOWER_LEVELS.living.elevation;
+  const podium = TOWER_LEVELS.labs.elevation[0];
+  const unit = dominant.roofAt(0.64)/(top-podium);
   return (
-    <group position={[dominant.x, ROOF + dominant.roofAt(0), dominant.z]} rotation-y={dominant.yaw}>
-      <group rotation-x={Math.atan(dominant.roofAt(0) - dominant.roofAt(1))}>
-      <mesh position-y={0.006}>
-        <cylinderGeometry args={[0.34, 0.34, 0.04, 32]} />
-        <meshStandardMaterial color="#acbfc9" metalness={0.55} roughness={0.24} />
-      </mesh>
-      <group ref={dome} position-y={0.025} scale-y={0.02}>
-        <mesh>
-          <sphereGeometry args={[0.32, 24, 10, 0, TAU, 0, Math.PI / 2]} />
-          <meshPhysicalMaterial color="#399ab3" metalness={0.32} roughness={0.1} transmission={0.22} />
-        </mesh>
-        <mesh>
-          <icosahedronGeometry args={[0.335, 1]} />
-          <meshBasicMaterial color="#c4fff0" wireframe />
-        </mesh>
+    <group position={[dominant.x, ROOF, dominant.z]} rotation-y={dominant.yaw}>
+      <RoofDeck paused={paused} />
+      <group position={[0,(base-podium)*unit,0.32]} scale={[0.018,unit,0.085]}>
+        <Fins paused={paused} />
       </group>
-      </group>
-      <group ref={drone} scale={1.35}>
-        <mesh scale={[1, 0.62, 1.6]}>
-          <sphereGeometry args={[0.075, 12, 8]} />
-          <meshStandardMaterial color="#f1f5f9" />
-        </mesh>
-        {[0, 1, 2, 3].map((i) => (
-          <group key={i} rotation-y={(i * Math.PI) / 2 + Math.PI / 4}>
-            <mesh position-x={0.09}>
-              <boxGeometry args={[0.18, 0.018, 0.025]} />
-              <meshStandardMaterial color="#263850" />
-            </mesh>
-            <mesh position={[0.16, 0.016, 0]} rotation-x={Math.PI / 2}>
-              <torusGeometry args={[0.062, 0.011, 5, 16]} />
-              <meshBasicMaterial color={winterEnabled ? '#F59E0B' : '#10B981'} />
-            </mesh>
-          </group>
-        ))}
-      </group>
+      {/* Два озеленённых пролёта на высоте зимних садов разреза. */}
+      {[-1,1].map(side => <group key={side} position={[side*0.19,(base-podium+(side<0 ? 10 : 30))*unit,0.66]}>
+        <mesh position-y={0.14}><boxGeometry args={[0.29,0.28,0.095]} /><meshStandardMaterial color="#b1dfed" transparent opacity={0.26} depthWrite={false} /></mesh>
+        <mesh position-y={0.013}><boxGeometry args={[0.29,0.026,0.075]} /><meshBasicMaterial color="#10b981" /></mesh>
+        {[-1,0,1].map(i => <mesh key={i} position={[0.085*i,0.095,0]} scale={[0.055,i ? 0.08 : 0.13,0.047]}>
+          <icosahedronGeometry args={[1,1]} /><meshStandardMaterial color={i ? '#78af59' : '#369665'} />
+        </mesh>)}
+        <mesh position-y={0.28}><boxGeometry args={[0.29,0.014,0.04]} /><meshBasicMaterial color="#ffdb8d" /></mesh>
+      </group>)}
     </group>
   );
 }
@@ -153,7 +125,7 @@ export const CampusFuture = memo(function CampusFuture({ paused }: { paused: boo
   return (
     <>
       <Galleries />
-      <SolarPort paused={paused} />
+      <DominantFeatures paused={paused} />
       <ShuttleLoop paused={paused} />
     </>
   );

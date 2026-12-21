@@ -20,7 +20,7 @@ const views = [
 const statusText = { loading:'Загрузка карты…', online:'Уфа · 3D', local:'Уфа · локальная карта', lost:'Восстановление 3D…', failed:'Карта недоступна' };
 type Camera = Pick<typeof views[number],'center'|'pitch'|'bearing'|'zoom'>;
 
-export default function CampusMap3D() {
+export default function CampusMap3D({ hint }: { hint: string }) {
   const frame = useRef<HTMLDivElement>(null);
   const container = useRef<HTMLDivElement>(null);
   const tip = useRef<HTMLDivElement>(null);
@@ -136,7 +136,7 @@ export default function CampusMap3D() {
   }
   const entry = CITY_TOPICS[topic];
   const fullLabel = full ? 'Свернуть карту' : 'На весь экран';
-  return (
+  return (<>
     <div ref={frame} className="campus-map relative w-full h-full rounded-3xl overflow-hidden border border-slate-200 bg-page shadow-sm"
       role="region" aria-label="Интерактивная карта кампуса" data-status={status} data-full={full}
       onKeyDown={event=>{
@@ -151,6 +151,7 @@ export default function CampusMap3D() {
           <p>Не удалось открыть 3D-карту. Проверьте поддержку WebGL 2 в браузере.</p>
           <button type="button" className="map-panel mx-auto px-5" onClick={() => { setStatus('loading'); setAttempt(a => a+1); }}>Повторить</button>
         </> : statusText[status]}
+        <p className="text-xs">{hint}</p>
       </div>}
       {ready && <>
         <MapMarkers control={control} future={future} route={route} found={foundMartens} pick={pickId}/>
@@ -160,6 +161,7 @@ export default function CampusMap3D() {
           <div><span role="status" className="font-semibold text-ink">{statusText[status]}</span>
             <span className="map-help block">{full ? 'Колесо меняет масштаб' : 'Удерживайте Ctrl или откройте на весь экран для зума колесом'} · Перетаскивайте правой кнопкой для наклона</span>
             <span className="map-short-help">{full ? ' · Зум колесом' : ' · Ctrl + колесо'}</span>
+            {full && <span className="map-help block text-[11px]">{hint}</span>}
           </div>
         </div>
         <div className="map-tools absolute top-4 right-4 z-20 flex flex-col items-end gap-2">
@@ -193,7 +195,7 @@ export default function CampusMap3D() {
         </div>
         <aside aria-label="Навигатор кампуса" className="map-guide map-panel absolute bottom-4 left-4 z-20 w-[356px] max-w-[calc(100%-2rem)]">
           <SnowCap />
-          <div key={route?.id ?? panel} className="map-panel-scroll">
+          <div key={route?.id ?? 'routes'} className="map-panel-scroll">
           <div className="map-guide-title flex items-center p-1 gap-1">
             <button type="button" aria-expanded={panel==='walks'} aria-label="Маршруты по интересам" onClick={()=>{
               setPanel(panel==='walks' ? null : 'walks');
@@ -204,6 +206,10 @@ export default function CampusMap3D() {
             </button>
             {future && <button type="button" aria-expanded={panel==='city'} onClick={()=>setPanel(panel==='city'?null:'city')}><Layers size={16}/>Уфа 2050</button>}
           </div>
+          <AnimatePresence initial={false} mode="wait">
+          {panel && <motion.div key={panel} className="overflow-hidden"
+            initial={{height:0, opacity:0}} animate={{height:'auto', opacity:1}} exit={{height:0, opacity:0}}
+            transition={{duration:reduced ? 0 : 0.28, ease:[0.22,1,0.36,1]}}>
           {panel==='walks' && <Walks tracks={tracks} route={route} selectedId={selectedObjectId} choose={choose} pick={pickId}/>}
           {future && panel==='city' && <div id="city-topics" className="border-t border-border px-3 pb-3">
               <div className="line-key"><span>Кольцо электро-шаттлов</span><span>Коридор БАС</span></div>
@@ -221,6 +227,8 @@ export default function CampusMap3D() {
                 </button>}
               </div>
             </div>}
+          </motion.div>}
+          </AnimatePresence>
           </div>
         </aside>
         <AnimatePresence key={era} mode="wait">
@@ -235,5 +243,6 @@ export default function CampusMap3D() {
         </AnimatePresence>
       </>}
     </div>
-  );
+    {ready && !full && <p className="mt-2 px-2 text-xs text-ink-muted">{hint}</p>}
+  </>);
 }

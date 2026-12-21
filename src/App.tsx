@@ -16,6 +16,7 @@ import { Footer } from './components/Footer';
 const SCENE_SETTLE_TIMEOUT_MS = 3500;
 const REVEAL_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 const CampusMap3D = lazy(() => import('./components/CampusMap3D'));
+const mapHint = 'Если 3D-карта не загрузилась — перезагрузите страницу';
 const TowerInspector3D = lazy(() => import('./components/TowerInspector3D'));
 
 interface AppShellProps {
@@ -115,8 +116,8 @@ function AppShell({ isInert = false, allowModel, onModelSettled }: AppShellProps
             </p>
           </motion.div>
           <div className="h-[clamp(470px,100svh-204px,860px)]">
-            <Suspense fallback={<div className="grid h-full place-items-center" role="status">Загрузка 3D-карты…</div>}>
-              <CampusMap3D />
+            <Suspense fallback={<div className="grid h-full place-content-center gap-3 text-center" role="status">Загрузка 3D-карты…<p className="text-xs text-ink-muted">{mapHint}</p></div>}>
+              <CampusMap3D hint={mapHint} />
             </Suspense>
           </div>
         </section>

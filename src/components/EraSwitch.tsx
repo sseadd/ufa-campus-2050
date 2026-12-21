@@ -28,8 +28,11 @@ export function EraSwitch({ era, onChange, idSuffix, expanded = false }: EraSwit
       role="radiogroup"
       aria-label="Машина времени — эпоха"
       title="Машина времени"
-      className="relative flex h-10 items-center rounded-2xl border border-slate-200/80 bg-slate-100/70 p-1 shadow-[inset_0_1px_2px_rgba(15,23,42,0.06)]"
+      className={`relative ${expanded ? 'flex' : 'grid grid-cols-2 grid-rows-1'} h-10 items-center rounded-2xl border border-slate-200/80 bg-slate-100/70 p-1 shadow-[inset_0_1px_2px_rgba(15,23,42,0.06)]`}
     >
+      {!expanded && <span data-era-capsule aria-hidden="true"
+        className="pointer-events-none absolute top-[3px] left-1 h-8 w-[calc(50%-4px)] rounded-[11px] transition-transform duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+        style={{ transform: `translateX(${era === '2050' ? 100 : 0}%)` }} />}
       {ERA_OPTIONS.map((option) => {
         const selected = option.value === era;
         const isFuture = option.value === '2050';
@@ -44,13 +47,13 @@ export function EraSwitch({ era, onChange, idSuffix, expanded = false }: EraSwit
             aria-checked={selected}
             aria-label={expanded && isFuture ? 'Уфа 2050 · Будущее' : `${option.prefix} · ${option.value}`}
             onClick={() => onChange(option.value)}
-            whileTap={{ scale: 0.96 }}
+            whileTap={expanded ? { scale: 0.96 } : undefined}
             transition={TAP_SPRING}
             className={`relative z-10 inline-flex h-8 items-center justify-center gap-1.5 rounded-[11px] px-2.5 text-[12.5px] font-semibold whitespace-nowrap transition-colors duration-200 sm:px-3 sm:text-[13px] ${
               selected ? 'text-white' : 'text-slate-500 hover:text-slate-900'
             }`}
           >
-            {selected && (
+            {expanded && selected && (
               <motion.span
                 data-era-capsule
                 layoutId={`era-capsule-${idSuffix}`}

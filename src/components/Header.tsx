@@ -175,7 +175,7 @@ export function Header() {
 
             <div className="flex items-center gap-1.5 justify-self-end sm:gap-2">
               <div data-era-bar>
-                <EraSwitch era={era} onChange={setEra} idSuffix="bar" />
+                <EraSwitch era={era} onChange={setEra} idSuffix="header" />
               </div>
 
               <motion.button

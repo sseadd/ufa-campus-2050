@@ -1,14 +1,26 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { ContactShadows, OrbitControls } from '@react-three/drei';
+import { ContactShadows, Line, OrbitControls } from '@react-three/drei';
 import { Color, DoubleSide, MathUtils, Vector3, type Group, type InstancedMesh, type MeshStandardMaterial } from 'three';
 import { MAIN_HEIGHT, MAIN_TOWER, TOWER_LEVELS } from '../../data/campusData';
 import type { LevelId, TowerLevel, VisualMode } from '../../types/campus';
-import { bounds, buildLevel, domeCenter, domeRadius, type Part } from './architecture';
+import { bounds, buildLevel, flightModel, type Part } from './architecture';
+import { Fins, SolarPort } from './TowerFeatures';
+import { buildInspectorRoof, END, petals } from '../campusGeometry';
 
 const colors = { '2026': '#2563eb', '2050': '#10b981', winter: '#0284c7' };
-const overview = new Vector3(0, 55, -2);
 const levels = Object.values(TOWER_LEVELS);
+// Крыша повторяет уклон макета, но её план подогнан под 29-й этаж разреза.
+const roofDepth = 19;
+const roofFront = 3.6;
+const roofRise = (petals[0].roofAt(-END)-petals[0].roofAt(END))*roofDepth/(2*END);
+const overview = new Vector3(0,(MAIN_HEIGHT+roofRise)/2,-roofDepth/4);
+const slope = Math.atan(roofRise/roofDepth);
+const roofY = (z: number) => MAIN_HEIGHT + (roofFront-z)/roofDepth*roofRise;
+const deckDepth = 10.5;
+const deckZ = -1.5;
+const deckTop = roofY(deckZ-deckDepth/2)+0.15;
+const portScale = 0.65;
 
 interface SceneProps {
   selected: TowerLevel;
@@ -75,49 +87,139 @@ const Batch = memo(function Batch({ parts, surface, accent, active, hover, reduc
   );
 });
 
+function Flight({ bottom, reduced }: { bottom: number; reduced: boolean }) {
+  const model = useMemo(() => flightModel(), []);
+  const drone = useRef<Group>(null);
+  const canvas = useThree(s => s.gl.domElement);
+  const invalidate = useThree(s => s.invalidate);
+  const visible = useRef(false);
+  useEffect(() => {
+    if (reduced) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      visible.current = entry.isIntersecting;
+      if (visible.current) invalidate();
+    });
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, [canvas, invalidate, reduced]);
+  useFrame(({clock}) => {
+    if (!drone.current || reduced || !visible.current) return;
+    drone.current.position.y = bottom+11.9+0.62*Math.sin(clock.elapsedTime*1.8);
+    invalidate();
+  });
+  return <group ref={drone} position={[-13,bottom+11.9,-0.65]}>
+    {(Object.keys(model) as (keyof typeof model)[]).map(surface => <Batch key={surface}
+      surface={surface} parts={model[surface]} accent={colors['2050']} active hover={false} winter={false} reduced={reduced} />)}
+  </group>;
+}
+
+function MeteoMast() {
+  const z = -10;
+  const base = roofY(z);
+  return <group position={[0,base,z]}>
+    <mesh position-y={0.1}>
+      <boxGeometry args={[1.1,1.2,1.1]} /><meshStandardMaterial color="#dce8f1" />
+    </mesh>
+    <mesh position-y={3.6}>
+      <cylinderGeometry args={[0.13,0.22,8.8,12]} /><meshStandardMaterial color="#526984" />
+    </mesh>
+    {[5.4,7].map(y => <group key={y} position-y={y}>
+      <mesh><boxGeometry args={[3.4,0.11,0.11]} /><meshStandardMaterial color="#526984" /></mesh>
+      {[-1.7,0,1.7].map(x => <mesh key={x} position-x={x}>
+        <sphereGeometry args={[0.21,10,8]} /><meshStandardMaterial color="#f8fafc" />
+      </mesh>)}
+    </group>)}
+    <mesh position-y={8.15}><sphereGeometry args={[0.27,12,10]} /><meshBasicMaterial color="#2563eb" /></mesh>
+  </group>;
+}
+
+function InspectorRoof({ paused, future, accent, active }: {
+  paused: boolean; future: boolean; accent: string; active: boolean;
+}) {
+  const roof = useMemo(() => buildInspectorRoof(), []);
+  useEffect(() => () => {
+    roof.shell.dispose();
+    roof.frame.dispose();
+    roof.sides.dispose();
+  }, [roof]);
+  const supports = [deckZ+deckDepth/2-0.6, deckZ, deckZ-deckDepth/2+0.85];
+  return <>
+    <group position={[0,MAIN_HEIGHT,0]}>
+      <mesh geometry={roof.shell}>
+        <meshStandardMaterial vertexColors color="#b4e8ec" roughness={0.2} metalness={0.08} side={DoubleSide} />
+      </mesh>
+      <mesh geometry={roof.frame}><meshStandardMaterial vertexColors side={DoubleSide} /></mesh>
+      <mesh geometry={roof.sides}><meshStandardMaterial vertexColors side={DoubleSide} /></mesh>
+      <Line points={roof.rim} color={future || active ? accent : '#94a3b8'}
+        lineWidth={active ? 3 : future ? 1.8 : 1.2} toneMapped={false} raycast={() => null} />
+      {!future && <group position={[0,0,roofFront-0.06]}>
+        <mesh position-y={0.6}>
+          <boxGeometry args={[41.6,1.2,0.1]} />
+          <meshPhysicalMaterial color="#e0f2fe" transparent opacity={0.42} roughness={0.1} />
+        </mesh>
+        <mesh position-y={1.22}><boxGeometry args={[41.8,0.07,0.14]} /><meshStandardMaterial color="#526984" /></mesh>
+      </group>}
+      {/* Инженерные павильоны стоят на скате, как слуховые окна. */}
+      {!future && [-1,1].map(s => <group key={s} position={[s*12,roofY(-4)-MAIN_HEIGHT,-4]} rotation-x={-slope}>
+        <mesh position-y={0.55}><boxGeometry args={[3.4,1.3,2.4]} /><meshStandardMaterial color="#dce8f1" /></mesh>
+        <mesh position-y={1.24}><boxGeometry args={[3.6,0.14,2.6]} /><meshStandardMaterial color="#526984" /></mesh>
+        <mesh position={[0,0.55,1.22]}>
+          <boxGeometry args={[2.5,0.9,0.06]} />
+          <meshPhysicalMaterial color="#7dd3fc" transparent opacity={0.45} roughness={0.12} />
+        </mesh>
+      </group>)}
+    </group>
+    {!future && <MeteoMast />}
+    {future && <>
+      {supports.map((z,i) => {
+        const h = deckTop-0.6-roofY(z);
+        if (h < 0.12) return null;
+        return [-1,1].map(s => <mesh key={`${i}-${s}`} position={[s*10.5,roofY(z)+h/2,z]}>
+          <boxGeometry args={[0.55,h,0.55]} /><meshStandardMaterial color="#536c81" />
+        </mesh>);
+      })}
+      <mesh position={[0,deckTop-0.3,deckZ]}>
+        <boxGeometry args={[24,0.6,deckDepth]} /><meshStandardMaterial color="#dce8f1" />
+      </mesh>
+      <mesh position={[0,deckTop+0.55,deckZ+deckDepth/2-0.05]}>
+        <boxGeometry args={[24,1.1,0.08]} />
+        <meshPhysicalMaterial color="#bae6fd" transparent opacity={0.34} roughness={0.08} />
+      </mesh>
+      {[-1,1].map(s => <mesh key={s} position={[s*11.96,deckTop+0.55,deckZ]}>
+        <boxGeometry args={[0.08,1.1,deckDepth]} />
+        <meshPhysicalMaterial color="#bae6fd" transparent opacity={0.34} roughness={0.08} />
+      </mesh>)}
+      <group position={[0,deckTop,deckZ]} scale={portScale}>
+        <SolarPort paused={paused} />
+      </group>
+    </>}
+  </>;
+}
+
 function Tier({ level, selected, hovered, onHover, onSelect, mode, future, reduced }: SceneProps & { level: TowerLevel }) {
   const { id } = level;
   const { bottom, top, center, halfWidth } = bounds(level);
-  const parts = useMemo(() => buildLevel(id, future), [id, future]);
-  const roof = id === 'roof';
-  const platform = useRef<Group>(null);
-  const requestFrame = useThree(s => s.invalidate);
-  useLayoutEffect(() => {
-    if (!platform.current || !roof) return;
-    platform.current.scale.y = future && !reduced ? 0.015 : 1;
-    requestFrame();
-  }, [roof, future, reduced, requestFrame]);
-  useFrame(({invalidate},dt) => {
-    const group = platform.current;
-    if (!roof || !group || group.scale.y === 1) return;
-    group.scale.y = MathUtils.lerp(group.scale.y,1,1-Math.exp(-6*Math.min(dt,0.05)));
-    if (group.scale.y > 0.999) group.scale.y = 1;
-    else invalidate();
-  });
+  const sloped = id === 'roof';
+  const parts = useMemo(() => sloped ? null : buildLevel(id, future), [id, future, sloped]);
   return (
     <group userData={{ id: MAIN_TOWER.id, level: id }}>
-      <group ref={platform} position-y={bottom}>
-        <group position-y={-bottom}>
-          {(Object.keys(parts) as Surface[]).map(surface => parts[surface].length > 0 && (
-            <Batch key={surface} parts={parts[surface]} surface={surface}
-              accent={surface === 'leds' && roof ? colors['2050'] : colors[mode]} winter={mode === 'winter'}
-              active={selected.id === id} hover={hovered === id} reduced={reduced} />
-          ))}
-          {roof && future && <mesh position={domeCenter}>
-            <sphereGeometry args={[domeRadius, 32, 12, 0, Math.PI*2, 0, Math.PI/2]} />
-            <meshPhysicalMaterial color="#a7deec" side={DoubleSide} roughness={0.12} transparent opacity={0.31} depthWrite={false} />
-          </mesh>}
-        </group>
-      </group>
+      {future && id==='labs' && <Flight bottom={bottom} reduced={reduced} />}
+      {future && id==='living' && <group position-y={bottom}><Fins paused={reduced} /></group>}
+      {sloped && <InspectorRoof paused={reduced} future={future} accent={colors[mode]} active={selected.id===id || hovered===id} />}
+      {parts && (Object.keys(parts) as Surface[]).map(surface => parts[surface].length > 0 && (
+        <Batch key={surface} parts={parts[surface]} surface={surface}
+          accent={colors[mode]} winter={mode === 'winter'}
+          active={selected.id === id} hover={hovered === id} reduced={reduced} />
+      ))}
       {/* Один объём для попаданий, включая пустоты между мебелью и перекрытиями. */}
-      <mesh position={[0, center, level.id === 'stylobate' ? 0 : -4]} visible={false}
+      <mesh position={sloped ? [0,bottom+roofRise/2,roofFront-roofDepth/2] : [0, center, id === 'stylobate' ? 0 : -4]} visible={false}
         onPointerOver={event => { event.stopPropagation(); if (event.pointerType !== 'touch') onHover(id); }}
         onPointerOut={() => onHover(null)}
         onClick={event => {
           event.stopPropagation();
           if (event.delta <= 5) onSelect(id);
         }}>
-        <boxGeometry args={[halfWidth * 2 + 1, top-bottom, 16]} />
+        <boxGeometry args={[halfWidth * 2 + 1, sloped ? roofRise : top-bottom, sloped ? roofDepth : 16]} />
       </mesh>
     </group>
   );
@@ -125,7 +227,7 @@ function Tier({ level, selected, hovered, onHover, onSelect, mode, future, reduc
 
 const shadows = <ContactShadows frames={1} position={[0,-1.78,0]} scale={92} far={9} resolution={256} blur={2.5} opacity={0.52} color="#64748b" />;
 
-function CameraAndLift({ selected, view, mode, reduced }: SceneProps) {
+function CameraAndLift({ selected, view, mode, reduced, future }: SceneProps) {
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
   const cabin = useRef<Group>(null);
   const size = useThree(s => s.size);
@@ -137,16 +239,21 @@ function CameraAndLift({ selected, view, mode, reduced }: SceneProps) {
   const target = useMemo(() => {
     const { center, bottom, top, halfWidth } = bounds(selected);
     const roof = selected.id === 'roof';
-    const zoom = view.focus ? Math.min(size.width/(2*halfWidth+8), size.height/(top-bottom+12)) : Math.min(size.height/124, size.width/73);
-    const elevation = view.focus ? (roof ? 0.54 : selected.id === 'stylobate' ? 0.38 : 0.16) : 0.155;
-    const yaw = view.focus ? (roof ? -0.21 : 0.1) : 0.22;
+    const sloped = roof;
+    const width = future && selected.id==='labs' ? 64 : 2*halfWidth+(selected.id==='living' ? 14 : 8);
+    const elevation = view.focus ? (sloped ? 0.36 : selected.id === 'stylobate' ? 0.38 : 0.16) : 0.155;
+    const yaw = view.focus ? (sloped ? 0.08 : 0.1) : 0.22;
+    const height = sloped ? roofRise*Math.cos(elevation)+roofDepth*Math.sin(elevation)+14 : top-bottom+12;
+    const zoom = view.focus ? Math.min(size.width/width,size.height/height) : Math.min(size.height/(future ? MAIN_HEIGHT+roofRise+28 : 124),size.width/73);
     // В крайних положениях оставляем в кадре соседние этажи для навигации.
     const offset = roof ? -0.16 : selected.id === 'stylobate' ? 0.055 : 0;
-    const aim = view.focus ? new Vector3(0,center+offset*size.height/zoom,roof ? -3 : 0) : overview;
+    const aim = !view.focus ? overview : sloped
+      ? new Vector3(0,bottom+roofRise/2-2,roofFront-roofDepth/2)
+      : new Vector3(0,center+offset*size.height/zoom,roof ? -3 : 0);
     const eye = new Vector3().setFromSphericalCoords(180, Math.PI/2-elevation,yaw).add(aim);
     const stop = roof ? MAIN_HEIGHT-1.57 : center;
     return { aim, eye, stop, zoom };
-  }, [selected, view, size.width, size.height]);
+  }, [selected, view, size.width, size.height, future]);
   useLayoutEffect(() => {
     flight.current = true;
     requestFrame();

@@ -1,24 +1,33 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useCampus } from '../context/CampusContext';
 import { useOverlayHost } from './useOverlayHost';
 
 const shapes = [
-  'M0 8 C15 8 18 1 35 2 S64 13 79 7 Q91 4 100 8 V16 H0Z',
-  'M0 8 Q13 12 31 6 C54 -2 73 2 83 6 Q91 9 100 8 V16 H0Z',
-  'M0 8 Q16 1 29 6 T60 7 Q78 0 100 8 V16 H0Z',
-  'M0 8 Q19 13 31 8 T62 3 Q88 1 100 8 V16 H0Z',
+  'M0 18 Q1 6 8 6 C14 -2 22 4 27 9 S42 10 51 15 C61 18 70 12 77 13 C85 14 86 5 94 8 Q100 9 100 19 C93 23 82 17 68 18 S41 17 24 19 Q2 24 0 18Z',
+  'M0 19 C1 9 7 8 13 10 C20 11 25 16 39 16 Q43 17 36 18 C17 17 7 24 0 19Z M46 17 C57 13 64 16 72 9 S86 0 91 5 Q99 5 100 19 C94 24 86 17 79 19 S59 17 46 17Z',
+  'M0 18 Q1 3 10 3 C19 2 18 10 29 11 C40 10 41 17 57 15 S73 8 81 10 C88 11 96 1 100 18 Q99 22 92 20 C75 16 64 19 52 18 S31 17 16 20 Q1 23 0 18Z',
 ];
 
 export function SnowCap({ segments = 8 }: { segments?: number }) {
   const { winterEnabled } = useCampus();
+  const id = useId();
+  const variant = Array.from(id).reduce((sum,c)=>sum+c.charCodeAt(0),0) % shapes.length;
   if (!winterEnabled) return null;
   return <span aria-hidden="true" className="snow-cap">
-    {Array.from({ length: segments }, (_, i) => (
-      <span key={i} className="snow-bank">
-        <svg viewBox="0 0 100 16" preserveAspectRatio="none"><path d={shapes[i % shapes.length]} /></svg>
-      </span>
-    ))}
+    <svg viewBox="0 0 100 24" preserveAspectRatio="none" className="size-full">
+      <defs>
+        <linearGradient id={id} x2="0" y2="1">
+          <stop offset="0.35" stopColor="#FFFFFF"/><stop offset="1" stopColor="#E2E8F0"/>
+        </linearGradient>
+        <mask id={`${id}-melt`}>
+          <rect width="100" height="24" fill="white"/>
+          {Array.from({length:segments},(_,i)=><ellipse key={i} className="snow-bank"
+            cx={(i+0.5)*100/segments} cy="3" rx={78/segments} ry="19" fill="black"/>)}
+        </mask>
+      </defs>
+      <path d={shapes[variant]} fill={`url(#${id})`} mask={`url(#${id}-melt)`}/>
+    </svg>
   </span>;
 }
 
@@ -37,7 +46,8 @@ export function WinterOverlay() {
       for (const cap of caps) {
         const r = cap.getBoundingClientRect();
         if (y < r.top || y > r.bottom + 6 || x < r.left || x >= r.right) continue;
-        next = cap.children[Math.floor((x - r.left) / r.width * cap.childElementCount)];
+        const banks = cap.getElementsByClassName('snow-bank');
+        next = banks[Math.floor((x - r.left) / r.width * banks.length)];
         break;
       }
       if (next === active) return;

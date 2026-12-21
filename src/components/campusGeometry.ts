@@ -3,8 +3,8 @@ import { TOWERS } from '../data/campusData';
 
 export const ROOF = 0.45;
 export const TAU = Math.PI * 2;
-const HALF = 0.36;
-const END = 0.64;
+export const HALF = 0.36;
+export const END = 0.64;
 const RADIUS = 3.33;
 const COURT = 1.84;
 const point = (x: number, y: number, z: number) => new Vector3(x, y, z);
@@ -119,9 +119,60 @@ function addCells(frame: Surface, petal: Petal, rounded: boolean) {
   }
 }
 
+type RoofMap = (v: Vector3) => Vector3;
+const identityRoof: RoofMap = v => v;
+
+// Одна плоскость ската, раскладка стекла и обвязка для макета и разреза.
+function addRoof(shell: Surface, frame: Surface, roofAt: Petal['roofAt'], map: RoofMap = identityRoof) {
+  const onRoof = (v: Vector3, dy = 0) => map(point(v.x, roofAt(v.z) + dy, v.z));
+  const center = onRoof(point(0, 0, 0), -0.012);
+  const roofGlass = new Color('#718b9f');
+  for (let i = 0; i < outline.length; i++) {
+    const a = outline[i], b = outline[(i+1)%outline.length];
+    shell.fan(center, onRoof(b, -0.012), onRoof(a, -0.012), roofGlass);
+    frame.panel(onRoof(a, -0.025), onRoof(a), onRoof(b), onRoof(b, -0.025), silver);
+    frame.panel(onRoof(a), onRoof(a.clone().multiplyScalar(0.94)), onRoof(b.clone().multiplyScalar(0.94)), onRoof(b), graphite);
+  }
+  for (let j = 1; j < 14; j++) {
+    const z = -END + 2 * END * j / 14;
+    const w = Math.sqrt(HALF ** 2 - Math.max(0, HALF - END - z) ** 2);
+    frame.panel(map(point(-w, roofAt(z) - 0.009, z)), map(point(w, roofAt(z) - 0.009, z)),
+      map(point(w, roofAt(z + 0.008) - 0.009, z + 0.008)), map(point(-w, roofAt(z + 0.008) - 0.009, z + 0.008)), silver);
+  }
+}
+
+// В разрезе крыша занимает план 29-го этажа (42×19 м), поэтому масштабы
+// по осям разные: ширина и глубина подогнаны под контур башни, а высота
+// повторяет уклон макета, чтобы крыша не вырастала в половину здания.
+export function buildInspectorRoof() {
+  const shell = new Surface(), frame = new Surface(), sides = new Surface();
+  const { roofAt } = petals[0];
+  const sx = 21 / HALF;
+  const sz = 19 / (2 * END);
+  const front = 3.6;
+  const frontY = roofAt(END);
+  const map: RoofMap = v => point(v.x * sx, (v.y - frontY) * sz, front - (END - v.z) * sz);
+  addRoof(shell, frame, roofAt, map);
+  const rim = outline.map(({x,z}) => map(point(x,roofAt(z)+0.004,z)));
+  // Нижняя кромка примыкает к полуэллипсу остекления 29-го этажа.
+  const foot = outline.map(({x,z}) => {
+    const angle = (END-z)/(2*END)*Math.PI/2;
+    return map(point(x*Math.cos(angle),frontY-0.025,END-0.43*Math.sin(angle)));
+  });
+  const cladding = new Color('#567284');
+  for (let i=8;i<rim.length;i++) {
+    const j = (i+1)%rim.length;
+    sides.panel(foot[i],rim[i],rim[j],foot[j],cladding);
+  }
+  return {
+    shell:shell.geometry(), frame:frame.geometry(), sides:sides.geometry(), rim:[...rim,rim[0]],
+    rise:(roofAt(-END)-frontY)*sz, depth:2*END*sz, front,
+  };
+}
+
 export function buildTowers() {
   const frame = new Surface(), core = new Surface(), lights = new Surface(), energy = new Surface();
-  const tint = new Color('#a7c0d0'), shadow = new Color('#425763'), roofGlass = new Color('#718b9f');
+  const tint = new Color('#a7c0d0'), shadow = new Color('#425763');
   const panes = ['#435767', '#5a7380', '#84939b', '#566977', '#b3ab95'].map(s => new Color(s));
   const shells = petals.map(petal => {
     const { tower, roofAt } = petal;
@@ -129,7 +180,7 @@ export function buildTowers() {
     for (const part of [frame, core, lights, energy, shell]) part.place(petal);
     const pitch = (tower.heightUnits - 0.08) / tower.floors;
     const onRoof = (v: Vector3, dy = 0) => point(v.x, roofAt(v.z) + dy, v.z);
-    const center = onRoof(point(0, 0, 0), -0.012);
+    addRoof(shell,frame,roofAt);
     for (let i = 0; i < outline.length; i++) {
       const a = outline[i], b = outline[(i + 1) % outline.length];
       const edge = b.clone().sub(a);
@@ -141,9 +192,6 @@ export function buildTowers() {
       const end = i < 8 || (i >= 18 && i < 34);
       const bayColor = tint.clone().multiplyScalar(0.92 + 0.12 * Math.cos(i * 5.3));
       shell.panel(p(0, 0.065), onRoof(a, -0.024), onRoof(b, -0.024), p(1, 0.065), bayColor);
-      shell.fan(center, onRoof(b, -0.012), onRoof(a, -0.012), roofGlass);
-      frame.panel(onRoof(a, -0.025), onRoof(a), onRoof(b), onRoof(b, -0.025), silver);
-      frame.panel(onRoof(a), onRoof(a.clone().multiplyScalar(0.94)), onRoof(b.clone().multiplyScalar(0.94)), onRoof(b), graphite);
       frame.panel(p(0, 0, -0.025), p(0, 0.067), p(1, 0.067), p(1, 0, -0.025), shadow);
       frame.panel(p(0, 0.06), p(0, 0.076), p(1, 0.076), p(1, 0.06), brass);
       const main = [0, 8, 13, 18, 26, 34, 39].includes(i);
@@ -168,13 +216,6 @@ export function buildTowers() {
             p(0.89, y + pitch - 0.01, 0.003), p(0.89, y + 0.02, 0.003));
         }
       }
-    }
-    // Швы фотоэлектрических панелей повторяют наклон стеклянной кровли.
-    for (let j = 1; j < 14; j++) {
-      const z = -END + 2 * END * j / 14;
-      const w = Math.sqrt(HALF ** 2 - Math.max(0, HALF - END - z) ** 2);
-      frame.panel(point(-w, roofAt(z) - 0.009, z), point(w, roofAt(z) - 0.009, z),
-        point(w, roofAt(z + 0.008) - 0.009, z + 0.008), point(-w, roofAt(z + 0.008) - 0.009, z + 0.008), silver);
     }
     addCells(frame, petal, false);
     addCells(frame, petal, true);

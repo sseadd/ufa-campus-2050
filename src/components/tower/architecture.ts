@@ -1,5 +1,5 @@
 import { Color, Matrix4, Object3D, Vector3 } from 'three';
-import { MAIN_HEIGHT, TOWER_LEVELS as levels } from '../../data/campusData';
+import { TOWER_LEVELS as levels } from '../../data/campusData';
 import type { LevelId, TowerLevel } from '../../types/campus';
 
 // Одна единица разреза — метр. Крыша завершает 29-й этаж.
@@ -39,14 +39,14 @@ class Parts {
     batch.push({ matrix: t.matrix.clone(), color: new Color(color) });
   }
 
-  rod(a: Point, b: Point, thickness: number, color: string) {
+  rod(a: Point, b: Point, thickness: number, color: string, batch = this.boxes) {
     const start = new Vector3(...a), end = new Vector3(...b);
     const t = this.#transform;
     t.position.lerpVectors(start, end, 0.5);
     t.scale.set(thickness, thickness, start.distanceTo(end));
     t.lookAt(end);
     t.updateMatrix();
-    this.boxes.push({ matrix: t.matrix.clone(), color: new Color(color) });
+    batch.push({ matrix: t.matrix.clone(), color: new Color(color) });
   }
 }
 
@@ -147,22 +147,98 @@ function duplex(p: Parts, s: number, y: number, flipped: boolean) {
   }
 }
 
-function living(p: Parts, bottom: number) {
+function living(p: Parts, bottom: number, future: boolean) {
   // Глубина антресоли чередуется. Два больших проёма оставлены под деревья.
   for (const s of [-1,1]) {
     const spans = s < 0 ? [0,11,24,35,46] : [0,11,22,33,46];
     spans.forEach((base,i) => {
       const y = bottom+base;
       if (i) p.box(11.5*s,y,-1,18.7,0.56,10,slab,p.plates);
-      if ((s<0 && i===1) || (s>0 && i===3)) garden(p,s,y+0.26);
+      if ((s<0 && i===1) || (s>0 && i===3)) {
+        garden(p,s,y+0.26);
+        if (future) {
+          p.box(11.5*s,y+12.4,1,17.6,0.52,3,lamp,p.lights);
+          p.box(11.5*s,y+0.74,4,17.6,0.45,0.35,white,p.leds);
+          for (const x of [4,10,17]) p.box(x*s,y+6,-4.8,0.52,11,0.4,lamp,p.lights);
+        }
+      }
       else duplex(p,s,y,(i%2===0)===(s>0));
     });
   }
 }
 
-function lab(p: Parts, y: number) {
-  // Слева — полётный объём на два пролёта, над ним галерея операторов.
-  p.box(-13,y+15.8,-5.2,13.4,31.6,0.38,'#90b4cc');
+export function flightModel() {
+  const p = new Parts();
+  drone(p,0,0,0,2.1);
+  return { boxes:p.boxes, foliage:p.foliage, cylinders:p.cylinders };
+}
+
+export function solarFins(height: number) {
+  const p = new Parts();
+  for (let i=0;i<17;i++) {
+    const y = (i+0.5)*height/17;
+    p.box(1.85,y,0,4.3,0.32,7,'#164984',p.boxes,0,0,-0.48);
+    for (const z of [-3.45,0,3.45]) p.box(1.94,y+0.18,z,4.3,0.08,0.13,glass,p.boxes,0,0,-0.48);
+    p.box(3.76,y-0.95,0,0.26,0.38,7,mint);
+  }
+  return p.boxes;
+}
+
+function engineeringStand(p: Parts, y: number) {
+  const orange = '#ed812b';
+  // Открытый разрез: силовая рама внизу, измерительная площадка над ней.
+  for (const x of [-19.6,-6.5]) p.box(x,y+11,-3.8,0.56,22,0.7,white);
+  p.box(-13,y+10.8,-0.5,13.8,0.58,8.8,white,p.plates);
+  for (const h of [10.3,22]) {
+    p.box(-13,y+h,3.6,13.6,0.32,0.44,steel);
+    for (const x of [-16,-10]) p.box(x,y+h-0.18,0,5.3,0.26,1.2,white,p.lights);
+  }
+
+  // Статическая нагрузка на консоли крыла через два гидроцилиндра.
+  p.box(-13,y+0.76,0,12,1.24,5.2,steel);
+  p.box(-13,y+1.46,0,12.5,0.32,5.6,white);
+  p.box(-13,y+3,0,1.65,2.8,3.2,ink);
+  p.box(-13,y+8.35,0,12.4,0.62,1.2,blue);
+  for (const s of [-1,1]) {
+    const post = -13+s*5.7, press = -13+s*3.2;
+    p.box(post,y+4.9,0,0.64,6.6,1.2,blue);
+    p.rod([post,y+6.2,0],[-13+s*4,y+8.25,0],0.32,steel);
+    p.box(press,y+7.1,0,0.85,1.86,0.85,orange,p.cylinders);
+    p.box(press,y+5.75,0,0.38,1.05,0.38,steel,p.cylinders);
+    p.box(press,y+5.17,0,1.24,0.26,1.7,ink);
+    p.box(-13+s*2.45,y+4.58,0,5.3,0.48,2.7,white,p.boxes,0,0,s*0.08);
+    p.box(-13+s*4.82,y+4.77,0,0.62,0.52,2.76,orange,p.boxes,0,0,s*0.08);
+    p.box(-13+s*2.6,y+0.84,2.64,4.3,0.62,0.14,slab);
+  }
+
+  // Два рабочих модуля, график телеметрии и авиагоризонт.
+  for (const x of [-17.25,-12.95]) {
+    desk(p,x,y+11.1,0,4.12,2);
+    p.box(x,y+16.65,-3.1,4.2,3.85,0.36,ink);
+    p.box(x,y+16.65,-2.88,3.84,3.49,0.1,blue);
+  }
+  const samples = [0,0.42,0.25,1.14,-0.74,-0.38,0.32,0.06];
+  for (let i=1;i<samples.length;i++) {
+    const x = -19+i*0.5;
+    p.rod([x-0.5,y+16.6+samples[i-1],-2.74],[x,y+16.6+samples[i],-2.74],0.16,mint,p.lights);
+  }
+  p.box(-12.95,y+15.84,-2.78,3.8,1.78,0.12,teal);
+  p.box(-12.95,y+16.74,-2.65,3.75,0.15,0.14,white,p.lights);
+  p.box(-12.95,y+16.83,-2.45,2.5,0.25,0.18,orange,p.boxes,0,0,0.29);
+  p.box(-12.95,y+16.83,-2.34,0.22,1,0.19,white);
+
+  // Стеллаж с приборами и кейсами у торца площадки.
+  for (const x of [-10.3,-7]) p.box(x,y+14.9,-0.8,0.22,7.6,2.2,steel);
+  for (let i=0;i<4;i++) {
+    const h = y+11.35+i*1.9;
+    p.box(-8.65,h,-0.8,3.45,0.18,2.4,white);
+    p.box(-8.65,h+0.72,-0.8,2.68,1.22,1.94,i%2 ? ink : teal);
+    p.box(-9.1,h+0.76,0.19,1.18,0.52,0.1,glass);
+    p.box(-7.86,h+0.76,0.19,0.34,0.34,0.12,orange);
+  }
+}
+
+function flightHangar(p: Parts, y: number) {
   for (const z of [-4.4,3]) {
     for (const x of [-19.6,-6.5]) p.box(x,y+11,z,0.42,21.9,0.4,steel);
     for (const h of [0.7,21.8]) p.box(-13,y+h,z,13.5,0.5,0.42,ink);
@@ -172,10 +248,24 @@ function lab(p: Parts, y: number) {
   p.box(-13,y+0.5,-0.5,11,0.7,8.1,ink,p.cylinders);
   p.box(-13,y+0.91,-0.5,8,0.16,6.4,white,p.cylinders);
   p.box(-13,y+1.03,-0.5,6.8,0.16,5.3,teal,p.cylinders);
-  drone(p,-13,y+11.9,0.1,2.68);
+  for (const x of [-19.6,-6.5]) p.box(x,y+11,3.24,0.24,21,0.12,white,p.leds);
+}
+
+function lab(p: Parts, y: number, future: boolean) {
+  p.box(-13,y+15.8,-5.2,13.4,31.6,0.38,future ? '#90b4cc' : '#dce9f2');
+  if (future) flightHangar(p,y);
+  else engineeringStand(p,y);
   p.box(-13,y+22.6,-0.4,14,0.63,9,white,p.plates);
-  desk(p,-13,y+22.92,0,10.7,3);
+  desk(p,-13,y+22.92,0,10.7,future ? 3 : 0);
   p.box(-13,y+24.16,3.39,13.3,2.7,0.16,glass,p.windows);
+  if (!future) {
+    for (let i=0;i<4;i++) {
+      const base = y+i*8.12;
+      if (i) p.box(11.5,base,-0.8,18.5,0.5,9.6,white,p.plates);
+      for (const x of [7,16]) desk(p,x,base+0.29,0,7,0);
+    }
+    return;
+  }
   p.box(-13,y+27.9,-4.7,10.1,4.2,0.2,ink);
   for (let i=0;i<14;i++) p.box(-17.4+i*0.68,y+26.36+Math.abs(Math.sin(i))*1.33,-4.49,0.38,0.48+Math.abs(Math.sin(i))*2.66,0.16,mint);
 
@@ -196,7 +286,29 @@ function lab(p: Parts, y: number) {
     if (i) p.box(13.2,base,-0.8,14.2,0.5,9.6,white,p.plates);
     p.box(13.2,base+4,-4.7,14.3,7.86,0.24,'#a8ceda');
     p.box(13.2,base+7.47,0,11.3,0.19,1.28,white,p.lights);
-    if (i%2===0) {
+    if (i===3) {
+      // Подвешенный криостат: медные ступени и контуры охлаждения.
+      for (let k=0;k<5;k++) {
+        const w = 8-k*1.14;
+        p.box(13,base+6.8-k*1.32,0,w,0.42,w*0.78,'#e6a346',p.cylinders);
+        if (k<4) for (const s of [-1,1]) {
+          p.rod([13+s*(w/2-0.4),base+6.8-k*1.32,0],[13+s*(w/2-0.97),base+5.48-k*1.32,0],0.32,ink);
+          p.box(13+s*0.65,base+6.14-k*1.32,0,0.21,1.32,0.21,white,p.leds);
+        }
+      }
+      p.box(13,base+1,0,1.8,0.76,1.8,white,p.leds);
+    } else if (i===0) {
+      p.box(13,base+0.75,0,12,1.5,4,ink);
+      for (const s of [-1,1]) {
+        const foot: Point = [13+s*4,base+1.55,0];
+        const elbow: Point = [13+s*5,base+5.8,0];
+        const wrist: Point = [13+s*1.6,base+4,1];
+        p.rod(foot,elbow,0.94,'#f58c24');
+        p.rod(elbow,wrist,0.76,'#f58c24');
+        for (const joint of [foot,elbow,wrist]) p.box(...joint,1.36,1.36,1.36,steel,p.foliage);
+        for (const d of [-1,1]) p.box(wrist[0]+d*0.42,base+3.1,1,0.23,1.25,0.44,ink);
+      }
+    } else if (i===2) {
       p.box(13,base+1.07,0,10.56,1.92,3.6,slab);
       p.box(13,base+2.14,0,12.71,0.47,4,ink);
       for (const x of [8.5,11.5,15.5,17.5]) {
@@ -215,7 +327,7 @@ function lab(p: Parts, y: number) {
   }
 }
 
-function atrium(p: Parts) {
+function atrium(p: Parts, future: boolean) {
   // Центральный проход раскрывает сцену. Торцы каждой ступени видны спереди.
   for (let row=0;row<6;row++) {
     const radius=5+row*1.66, h=0.73*(row+1);
@@ -229,13 +341,23 @@ function atrium(p: Parts) {
   }
   p.box(0,6.5,-6.5,5.6,13,1.26,steel);
   p.box(0,8.68,-5.9,27.2,8.33,0.35,ink);
-  p.box(-7.8,8.76,-5.26,10.2,7.04,0.18,'#21659b');
-  for (let k=0;k<7;k++) {
+  if (future) {
+    p.box(0,0.56,7,5,0.94,5,ink,p.cylinders);
+    p.box(0,1.08,7,4.4,0.14,4.4,white,p.leds);
+    p.box(0,3.05,7,0.38,3.5,0.38,white,p.leds);
+    p.box(-7.8,8.76,-5.26,10.2,7.04,0.18,'#21659b');
+  }
+  for (let k=0;future && k<7;k++) {
+    const a = (k-3)*0.44;
+    const bud: Point = [5.6*Math.sin(a),4.8+5.6*Math.cos(a),7+Math.sin(a*3)];
+    p.rod([0,4.8,7],bud,0.33,white,p.leds);
+    p.box(...bud,1.56,1.56,1.56,white,p.leds,0,0,Math.PI/4);
+    p.box(...bud,2.25,2.25,2.25,mint,p.windows,0,0,Math.PI/4);
     const h=[2,3,4,5.7,4.5,3.25,2.5][k];
     p.box(-11.8+k*1.34,5.85+h/2,-5.09,0.91,h,0.15,k===3 ? lamp : '#8edee5');
   }
   for (const s of [-1,1]) {
-    if (s>0) {
+    if (future && s>0) {
       p.box(7.8,8.68,-5.53,10.9,7.61,0.42,'#21659b');
       for (let k=0;k<20;k++) {
         const x=3.18+k*0.48;
@@ -248,39 +370,26 @@ function atrium(p: Parts) {
       p.box(s*21.5,y+2.46,4.36,14.8,0.15,0.21,steel);
       p.box(s*21.5,y-0.31,4.4,14.8,0.13,0.22,lamp,p.lights);
       plant(p,s*25,y+0.3,1,3.62);
-      reader(p,s*17,y+0.3,2,teal);
+      if (future) reader(p,s*17,y+0.3,2,teal);
     }
+    if (!future) continue;
     for (const x of [17,23]) {
       p.box(x*s,0.94,3,4.8,1.88,4.8,white,p.cylinders);
       p.box(x*s,1.94,3,4.85,0.19,4.85,white,p.leds);
-      if (x===17) drone(p,x*s,2.87,3,1.04);
-      else p.box(x*s,2.96,3,1.6,1.6,1.6,teal,p.boxes,0.68,0.68);
+      p.box(x*s,3.25,3,3.8,2.5,0.24,ink,p.boxes,0,-0.22);
+      for (let i=0;i<3;i++) p.box(x*s-0.35,3.94-i*0.65,3.05+i*0.15,2.5-i*0.45,0.22,0.12,white,p.leds);
     }
     reader(p,14*s,0,6,'#d55c31');
   }
 }
 
-export const domeCenter: Point = [-10, MAIN_HEIGHT + 0.55, -2.2];
+// Положение относительно плоскости крыши в обеих сценах.
+export const domeCenter: Point = [-10, 0.55, -2.2];
 export const domeRadius = 6.3;
 
-function rooftop(p: Parts, y: number, future: boolean) {
-  p.box(0, y + 0.76, 3.55, 37.8, 1.52, 0.17, glass, p.windows);
-  p.box(0, y + 1.55, 3.55, 37.8, 0.12, 0.17, steel);
-  for (let x = -18; x <= 18; x += 3) p.box(x, y+0.74, 3.55, 0.1, 1.48, 0.12, steel);
-  if (!future) {
-    for (const x of [-14,-8]) {
-      p.box(x,y+1.1,-7,5.3,2.2,3.7,slab);
-      p.box(x,y+2.3,-7,3.3,0.2,3.3,steel,p.cylinders);
-      for (let j=0;j<4;j++) p.box(x,y+0.5+j*0.38,-5.12,4.5,0.16,0.12,steel);
-    }
-    p.box(12, y + 3.6, -3, 0.28, 7.2, 0.28, steel);
-    p.box(12, y + 6, -3, 5, 0.19, 0.19, steel);
-    for (const x of [9.5, 14.5]) p.box(x, y + 6.4, -3, 0.78, 0.71, 0.78, '#f4803b', p.foliage);
-    p.box(13, y + 6.97, -3, 2.14, 0.72, 0.15, '#f4803b');
-    for (const x of [2, 6]) reader(p, x, y, 1.8, x === 2 ? teal : oak);
-    for (const x of [-16, -6, 15]) plant(p, x, y, 1.1, 2.3);
-    return;
-  }
+export function solarPort() {
+  const p = new Parts();
+  const y = 0.14;
   const [cx, cy, cz] = domeCenter;
   p.box(cx, y + 0.18, cz, 12.85, 0.36, 12.85, white, p.cylinders);
   p.box(cx, y + 1.64, cz, 0.82, 3.28, 0.82, steel, p.cylinders);
@@ -312,13 +421,24 @@ function rooftop(p: Parts, y: number, future: boolean) {
     const a = Math.PI*k/8;
     p.box(11+5.76*Math.cos(a),y+0.6,-2+5.76*Math.sin(a),0.39,0.27,0.39,white,p.leds);
   }
-  drone(p, 11, y+2.58, -2, 2.55);
+  return { boxes:p.boxes, cylinders:p.cylinders, leds:p.leds };
+}
+
+function galleryEnds(p: Parts, y: number) {
+  for (const s of [-1,1]) {
+    p.box(s*25,y,-1,9,5.6,6.6,'#79dbdf',p.windows);
+    p.box(s*25,y+2.8,-1,9,0.45,6.9,slab);
+    p.box(s*25,y-2.8,-1,9,0.45,6.9,white,p.leds);
+    for (const x of [21.5,25.4,29.3]) {
+      for (const z of [-4.32,2.32]) p.box(s*x,y,z,0.28,5.6,0.26,steel);
+    }
+  }
 }
 
 export function buildLevel(id: LevelId, future: boolean) {
   const p = new Parts();
   const level = levels[id];
-  const { bottom, top, halfWidth: w } = bounds(level);
+  const { bottom, top, center, halfWidth: w } = bounds(level);
   const roof = id === 'roof', h = roof ? 1.6 : top-bottom;
   // Лепесток раскрыт по хорде z=3.6. Стекло огибает пилоны по полуэллипсу.
   for (let j = 0; j < 24; j++) {
@@ -334,6 +454,7 @@ export function buildLevel(id: LevelId, future: boolean) {
   for (const s of [-1, 1]) {
     p.box(s*w, bottom+h/2, 3.6, 0.87, h, 0.85, white);
     p.box(s*w, bottom+h/2, 4.09, 0.73, h, 0.56, white, p.trim);
+    if (future && (id==='living' || id==='labs')) p.box(s*w,bottom+h/2,4.4,0.28,h,0.1,white,p.leds);
     if (!roof) {
       p.box(s*1.94,bottom+h/2,4.5,0.25,h,0.29,white);
       p.box(s*1.72,bottom+h/2,4.6,0.12,h,0.15,'#84e3ee');
@@ -363,7 +484,7 @@ export function buildLevel(id: LevelId, future: boolean) {
   if (id==='living') {
     // Укрупнённые интерьеры занимали 57 м. Вписываем их под новую отметку кровли.
     const interior = new Parts();
-    living(interior, 0);
+    living(interior, 0, future);
     const fit = new Matrix4().makeScale(1, h / 57, 1).setPosition(0, bottom, 0);
     for (const key of ['boxes','windows','cylinders','foliage','lights','leds','plates','trim'] as const) {
       for (const item of interior[key]) {
@@ -372,10 +493,12 @@ export function buildLevel(id: LevelId, future: boolean) {
       }
     }
   }
-  if (id==='labs') lab(p,bottom);
-  if (roof) rooftop(p,bottom+0.14,future);
+  if (id==='labs') {
+    lab(p,bottom,future);
+    if (future) galleryEnds(p,center);
+  }
   if (id === 'stylobate') {
-    atrium(p);
+    atrium(p,future);
     p.box(0,-0.68,-2,60,1.16,32,slab);
     p.box(0,-1.47,-2,63,0.52,35,'#c6d4e2');
     for (const s of [-1,1]) {

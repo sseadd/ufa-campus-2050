@@ -414,20 +414,6 @@ function FutureScene({ paused, shuttle }: { paused: boolean; shuttle: RefObject<
     <group ref={group}>
       <CampusFuture paused={paused} />
       <FacadeDetails paused={paused} />
-      {/* Площадка на нижнем краю наклонной кровли главной башни. */}
-      <group
-        position={[petals[0].x, ROOF + petals[0].roofAt(0.28), petals[0].z]}
-        rotation-y={petals[0].yaw}
-      >
-        <mesh position={[0, -0.065, 0.475]}>
-          <cylinderGeometry args={[0.18, 0.16, 0.14, 24]} />
-          <meshStandardMaterial color="#4c687c" />
-        </mesh>
-        <mesh position={[0, 0.007, 0.475]} rotation-x={-Math.PI / 2}>
-          <ringGeometry args={[0.12, 0.137, 32]} />
-          <meshBasicMaterial color="#ebfff4" />
-        </mesh>
-      </group>
       {/* Две ступени оранжерей на свободном участке кровли над входом. */}
       {[-1, 1].map((side) => (
         <group key={side} position={[side * 0.94, ROOF, 2.44]} rotation-y={side * 0.36}>
@@ -524,10 +510,10 @@ function CameraRig({
           distance = Math.max(4.2, 3.5 / aspect);
           break;
         case 'roof':
-          f.target.set(dominant.x, ROOF + dominant.roofAt(0) + 0.16, dominant.z);
-          distance = Math.max(4.1, 4 / aspect);
-          polar = 1.02;
-          angle = 0.65;
+          f.target.set(dominant.x, ROOF + dominant.roofAt(0) + 0.06, dominant.z+0.23);
+          distance = Math.max(2.35, 2.25 / aspect);
+          polar = 0.94;
+          angle = 0.32;
           break;
         case 'terraces':
           f.target.set(0.9, 0.56, 2.63);
@@ -695,6 +681,11 @@ function TowerCard({
             <p className="mt-2">{future ? tower.future2050 : <><strong className="block">Проектируемый профиль</strong>{tower.profile}</>}</p>
             {!future && tower.universities.length > 0 && (
               <p className="mt-2 font-semibold text-ink">Концепция резидентов: {tower.universities.join(' · ')}</p>
+            )}
+            {future && tower.id === MAIN_TOWER.id && (
+              <a href="#tower" className="mt-1 flex min-h-9 items-center font-semibold text-emerald-700 hover:underline">
+                Открыть разрез башни ↓
+              </a>
             )}
             {future && (
               <button

@@ -695,10 +695,15 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
   },
   {
     id: 'quiz-5',
-    question: 'Какой горизонт времени тебе ближе?',
+    question: 'Что тебе интереснее всего создать в кампусе?',
     options: [
-      { id: 'q5-now', text: 'Действующие лаборатории и программы 2026 года', horizon: 'now' },
-      { id: 'q5-future', text: 'Проекты будущего Уфы 2050 года', horizon: 'future' },
+      { id: 'q5-game', text: 'Свою игру: придумать мир, правила и персонажей', scores: { games: 20, ai: 1 }, outcome: 'Своя игра' },
+      { id: 'q5-drone', text: 'Дрона или робота, который сам выполняет задачу', scores: { uas: 20, photonics: 1 }, outcome: 'Свой дрон' },
+      { id: 'q5-bio', text: 'Биоматериал или подход к лечению болезней', scores: { bio: 20, materials: 1 }, outcome: 'Биоматериал для медицины' },
+      { id: 'q5-material', text: 'Новый материал для солнечной панели или батареи', scores: { materials: 20, architect: 1 }, outcome: 'Материал для чистой энергии' },
+      { id: 'q5-ai', text: 'ИИ-помощника, который делает город удобнее', scores: { ai: 20, architect: 1 }, outcome: 'ИИ для умного города' },
+      { id: 'q5-photonics', text: 'Умный сенсор или оптический прибор для города', scores: { photonics: 20, uas: 1 }, outcome: 'Оптический сенсор' },
+      { id: 'q5-architect', text: 'Зелёный район, в котором хочется проводить время', scores: { architect: 20, materials: 1 }, outcome: 'Зелёный район' },
     ],
   },
 ];

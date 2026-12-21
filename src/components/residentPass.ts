@@ -22,10 +22,44 @@ export const PASS_FILENAME = 'ufa-campus-pass.png';
 
 export const PASS_TITLE = 'МЕЖВУЗОВСКИЙ КАМПУС УФЫ · ПРОПУСК РЕЗИДЕНТА';
 export const PASS_FOOTER = 'Уфа Будущего: Цифровой горизонт · 2026';
+export const PASS_QR_URL = 'https://github.com/sseadd/ufa-campus-2050';
+
+// QR Code Model 2, версия 3, коррекция M. Матрица кодирует PASS_QR_URL в байтовом режиме.
+const PASS_QR_ROWS = [
+  '11111110001110101110001111111',
+  '10000010100110101010101000001',
+  '10111010101100100000101011101',
+  '10111010111001100100101011101',
+  '10111010000110101011101011101',
+  '10000010001011001000101000001',
+  '11111110101010101010101111111',
+  '00000000111100001011000000000',
+  '10000010101111011100111001110',
+  '00010100010010010011010110110',
+  '11110110000110010000100010000',
+  '10011100110110000011010001000',
+  '01110010100010110011001100001',
+  '10100000100010111111101110011',
+  '10000111010100111100110011100',
+  '11001000100100000001000110101',
+  '01110011110011000101010101100',
+  '10100100101110111001001110111',
+  '11001010000001110101000011001',
+  '10001000101110000000101000000',
+  '10101011001110010101111110111',
+  '00000000110111110010100011000',
+  '11111110000111111101101011100',
+  '10000010011101010011100010010',
+  '10111010010001011001111111010',
+  '10111010000101011011110001101',
+  '10111010001000111011111111110',
+  '10000010000100100000001101101',
+  '11111110100010100111001110100',
+] as const;
 
 /**
  * Три настроения пропуска. Глубокий фон, крупное белое имя и белый знак курая
- * повторяют систему сайта: синий 2026, изумрудный 2050 и сапфир с янтарём зимой.
+ * повторяют визуальные режимы сайта.
  */
 export const PASS_THEMES: Record<PassTheme, PassPalette> = {
   '2026': {
@@ -75,7 +109,7 @@ export interface PassOwner {
   meta: string;
 }
 
-/** Одно поле хранит имя, фамилию и класс. Разделитель «·» отделяет крупную строку от подписи. */
+/** Разбирает собранную строку владельца на имя и подпись класса. */
 export function splitPassOwner(value: string): PassOwner {
   const normalized = value.replace(/\s+/g, ' ').trim();
   if (normalized.length === 0) {
@@ -207,17 +241,6 @@ function withAlpha(hex: string, alpha: number): string {
   return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
 }
 
-function mulberry32(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let value = state;
-    value = Math.imul(value ^ (value >>> 15), value | 1);
-    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
-    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 /**
  * Фирменный знак курая из KuraiLogo: два листа, стебель, семь лучей и умбеллеты.
  * На пропуске знак белый; зимой наконечники-умбеллеты становятся янтарными.
@@ -288,52 +311,35 @@ function drawKuraiBrandMark(
   ctx.restore();
 }
 
-/** Стилизованный матричный QR-паттерн. Он не кодирует ссылку и не требует сети. */
-function drawMatrixQr(
+/** Настоящий QR-код со ссылкой на репозиторий проекта. Рисуется локально, без сети. */
+function drawPassQr(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
-  size: number,
-  seedText: string,
   palette: PassPalette,
 ): void {
-  const modules = 25;
-  const cell = size / modules;
-  const random = mulberry32(hashString(seedText));
+  const cell = 5;
+  const quiet = 4;
+  const modules = PASS_QR_ROWS.length;
+  const frame = (modules + quiet * 2) * cell;
 
   ctx.save();
-  roundedRectPath(ctx, x - 7, y - 7, size + 14, size + 14, 14);
+  roundedRectPath(ctx, x, y, frame, frame, 16);
   ctx.fillStyle = WHITE;
   ctx.fill();
 
-  const finderZone = (row: number, col: number): boolean =>
-    (row < 8 && col < 8) ||
-    (row < 8 && col >= modules - 8) ||
-    (row >= modules - 8 && col < 8);
-
+  const originX = x + quiet * cell;
+  const originY = y + quiet * cell;
   ctx.fillStyle = palette.deep;
   for (let row = 0; row < modules; row += 1) {
+    const line = PASS_QR_ROWS[row];
     for (let col = 0; col < modules; col += 1) {
-      if (finderZone(row, col) || random() >= 0.46) {
+      if (line[col] !== '1') {
         continue;
       }
-      const inset = cell * 0.09;
-      ctx.fillRect(x + col * cell + inset, y + row * cell + inset, cell - inset * 2, cell - inset * 2);
+      ctx.fillRect(originX + col * cell, originY + row * cell, cell, cell);
     }
   }
-
-  const drawFinder = (left: number, top: number): void => {
-    ctx.fillStyle = palette.deep;
-    ctx.fillRect(x + left * cell, y + top * cell, 7 * cell, 7 * cell);
-    ctx.fillStyle = WHITE;
-    ctx.fillRect(x + (left + 1) * cell, y + (top + 1) * cell, 5 * cell, 5 * cell);
-    ctx.fillStyle = palette.deep;
-    ctx.fillRect(x + (left + 2) * cell, y + (top + 2) * cell, 3 * cell, 3 * cell);
-  };
-
-  drawFinder(0, 0);
-  drawFinder(modules - 7, 0);
-  drawFinder(0, modules - 7);
   ctx.restore();
 }
 
@@ -422,7 +428,7 @@ export function drawResidentPass(ctx: CanvasRenderingContext2D, data: ResidentPa
   drawFittedText(ctx, PASS_FOOTER, 48, 499, 548, 600, 15.5, 12, 'sans', 'rgba(255, 255, 255, 0.95)');
   drawFittedText(ctx, 'Сувенирный пропуск · не является документом для прохода', 48, 522, 548, 500, 10.5, 10, 'sans', 'rgba(255, 255, 255, 0.7)');
 
-  // Правая панель: тег настроения, белый курай, QR-паттерн и код.
+  // Правая панель: тег настроения, белый курай, QR-код репозитория и код.
   ctx.font = '700 12px "JetBrains Mono", monospace';
   ctx.fillStyle = palette.codeColor;
   ctx.textAlign = 'right';
@@ -439,12 +445,12 @@ export function drawResidentPass(ctx: CanvasRenderingContext2D, data: ResidentPa
     palette.gold !== null ? palette.glow : WHITE,
   );
 
-  drawMatrixQr(ctx, 704, 354, 112, `${code}|${track.slice(0, 1)}`, palette);
+  drawPassQr(ctx, 668, 318, palette);
 
   ctx.font = '700 14.5px "JetBrains Mono", monospace';
   ctx.fillStyle = palette.codeColor;
   ctx.textAlign = 'center';
-  ctx.fillText(code, 760, 497);
+  ctx.fillText(code, 760, 526);
 
   ctx.restore();
 }

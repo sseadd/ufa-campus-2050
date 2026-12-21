@@ -34,7 +34,6 @@ export type ResidentProfileId =
   | 'ai'
   | 'photonics'
   | 'architect';
-export type QuizHorizon = 'now' | 'future';
 export type QuizScoreMap = Partial<Record<ResidentProfileId, number>>;
 export type FutureKind = 'eco-bridge' | 'quantum-dome' | 'eco-terraces' | 'shuttle-loop' | 'roof-port';
 
@@ -141,7 +140,7 @@ export interface QuizQuestion {
     id: string;
     text: string;
     scores?: QuizScoreMap;
-    horizon?: QuizHorizon;
+    outcome?: string;
   }>;
 }
 

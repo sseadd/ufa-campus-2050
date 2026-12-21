@@ -319,9 +319,9 @@ export function HeroSection({ allowModel, onModelSettled }: HeroSectionProps) {
     <MotionConfig reducedMotion="user">
       {/* main уже оставляет 96 px под шапкой. Учитываем половину этого отступа здесь. */}
       <section aria-labelledby="hero-heading" className="mx-auto -mt-12 max-w-7xl px-4 pt-24 pb-12 sm:px-6">
-        <div className="grid min-h-[calc(100svh-9rem)] grid-cols-1 content-start items-start gap-10 pb-24 min-[880px]:grid-cols-[5fr_7fr] min-[880px]:content-center">
+        <div className="grid min-h-[calc(100svh-9rem)] grid-cols-1 content-start items-start gap-x-10 gap-y-10 pb-24 min-[880px]:grid-cols-[5fr_7fr] min-[880px]:content-center min-[880px]:gap-y-0">
           <motion.div
-            className="@container min-w-0"
+            className="@container min-w-0 min-[880px]:col-start-1 min-[880px]:row-start-1"
             initial={reduced ? false : 'hidden'}
             animate="visible"
             variants={{ visible: { transition: { staggerChildren: 0.075 } } }}
@@ -406,18 +406,18 @@ export function HeroSection({ allowModel, onModelSettled }: HeroSectionProps) {
                 </motion.div>
               ))}
             </dl>
-            {!future && <div className="mt-4 text-xs leading-relaxed text-ink-muted">
-              <p>Имена башен и высотные группы опубликованы. Их привязка на схеме, научные профили и распределение вузов — авторская концепция.</p>
-              <details className="mt-1 [&_a]:text-accent-ink [&_a]:underline">
-                <summary className="w-fit cursor-pointer py-1 font-semibold text-accent-ink">Источники и сроки строительства</summary>
-                <p>На сайте кампуса: <a href="https://campusufa.ru/news/1726" target="_blank" rel="noreferrer">имена башен и площадь</a>,{' '}
-                  <a href="https://campusufa.ru/news/1878" target="_blank" rel="noreferrer">лаборатории и центры</a>,{' '}
-                  <a href="https://campusufa.ru/news/1882" target="_blank" rel="noreferrer">ход стройки на 11 декабря 2026 года</a>.</p>
-                <p className="mt-1">В модели использованы <a href="https://www.bashinform.ru/news/obrazovanie/2025-07-24/stroitelstvo-vtoroy-ocheredi-mezhvuzovskogo-kampusa-ufy-idet-po-planu-4324976" target="_blank" rel="noreferrer">четыре группы этажности</a>. Стилобат показан трёхэтажным. Поэтажная схема условная.</p>
-                <p className="mt-1"><a href="https://ufa.bfm.ru/news/68117" target="_blank" rel="noreferrer">План заселения</a> объявили в апреле 2026 года. В разделе <a href="https://campusufa.ru/infrastructure" target="_blank" rel="noreferrer">«Инфраструктура»</a> для ввода комплекса указан другой срок — декабрь 2028 года. Даты могут измениться.</p>
-              </details>
-            </div>}
           </motion.div>
+          {!future && <div className="-mt-6 text-xs leading-relaxed text-ink-muted min-[880px]:col-start-1 min-[880px]:row-start-2 min-[880px]:mt-4">
+            <p>Имена башен и высотные группы опубликованы. Их привязка на схеме, научные профили и распределение вузов — авторская концепция.</p>
+            <details className="mt-1 [&_a]:text-accent-ink [&_a]:underline">
+              <summary className="w-fit cursor-pointer py-1 font-semibold text-accent-ink">Источники и сроки строительства</summary>
+              <p>На сайте кампуса: <a href="https://campusufa.ru/news/1726" target="_blank" rel="noreferrer">имена башен и площадь</a>,{' '}
+                <a href="https://campusufa.ru/news/1878" target="_blank" rel="noreferrer">лаборатории и центры</a>,{' '}
+                <a href="https://campusufa.ru/news/1882" target="_blank" rel="noreferrer">ход стройки на 11 декабря 2026 года</a>.</p>
+              <p className="mt-1">В модели использованы <a href="https://www.bashinform.ru/news/obrazovanie/2025-07-24/stroitelstvo-vtoroy-ocheredi-mezhvuzovskogo-kampusa-ufy-idet-po-planu-4324976" target="_blank" rel="noreferrer">четыре группы этажности</a>. Стилобат показан трёхэтажным. Поэтажная схема условная.</p>
+              <p className="mt-1"><a href="https://ufa.bfm.ru/news/68117" target="_blank" rel="noreferrer">План заселения</a> объявили в апреле 2026 года. В разделе <a href="https://campusufa.ru/infrastructure" target="_blank" rel="noreferrer">«Инфраструктура»</a> для ввода комплекса указан другой срок — декабрь 2028 года. Даты могут измениться.</p>
+            </details>
+          </div>}
           <motion.div
             id="campus-model"
             tabIndex={-1}
@@ -426,7 +426,7 @@ export function HeroSection({ allowModel, onModelSettled }: HeroSectionProps) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: reduced ? 0 : 0.5 }}
-            className="relative isolate h-[clamp(490px,72svh,630px)] min-w-0 overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_24px_60px_rgba(15,23,42,0.08)] outline-none! min-[880px]:h-[clamp(500px,70svh,660px)]"
+            className="relative isolate h-[clamp(490px,72svh,630px)] min-w-0 overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_24px_60px_rgba(15,23,42,0.08)] outline-none! min-[880px]:top-[52px] min-[880px]:col-start-2 min-[880px]:row-start-1 min-[880px]:h-[clamp(500px,70svh,660px)]"
           >
             {allowModel && (
               <ModelErrorBoundary

@@ -36,8 +36,7 @@ const SOURCES = [
 ] as const;
 
 const GITHUB_URL = 'https://github.com/sseadd/ufa-campus-2050';
-// Заглушка: автор заменит адрес на публичную ссылку Яндекс Диска с материалами проекта.
-const YANDEX_DISK_URL = 'https://disk.yandex.ru/';
+const YANDEX_DISK_URL = 'https://disk.yandex.ru/d/J156zJo7_as20g';
 
 const PROJECT_LINKS = [
   {
@@ -45,14 +44,12 @@ const PROJECT_LINKS = [
     href: GITHUB_URL,
     title: 'GitHub проекта',
     subtitle: 'sseadd/ufa-campus-2050',
-    placeholder: false,
   },
   {
     id: 'yandex-disk',
     href: YANDEX_DISK_URL,
     title: 'Яндекс Диск',
     subtitle: 'материалы проекта',
-    placeholder: true,
   },
 ] as const;
 
@@ -126,11 +123,10 @@ export function Footer() {
                         target="_blank"
                         rel="noopener noreferrer"
                         data-footer-link={link.id}
-                        data-link-placeholder={link.placeholder ? 'yandex-disk' : undefined}
                         title={
-                          link.placeholder
-                            ? 'Заглушка: автор заменит ссылку на материалы проекта'
-                            : 'Репозиторий проекта на GitHub'
+                          link.id === 'github'
+                            ? 'Репозиторий проекта на GitHub'
+                            : 'Материалы проекта на Яндекс Диске'
                         }
                         className="group flex min-h-11 items-start gap-2 rounded-lg py-1.5 text-sm text-ink-muted transition-colors duration-200 hover:text-accent-ink"
                       >

@@ -15,7 +15,7 @@ import type {
   UniversityId,
 } from '../types/campus';
 import district from './ufa.geojson?raw';
-import { arc, offset, oval, petal, rectangle, walkingEstimate } from './mapGeometry';
+import { offset, oval, petal, rectangle, walkingEstimate } from './mapGeometry';
 
 /** [долгота, широта] — центр схемы двора, не адрес входа. */
 export const COURT: Coordinates = [55.93503, 54.71902];
@@ -718,33 +718,63 @@ const iqOutline: Coordinates[] = [
 const IQ_CENTER = IQ_PARK.coordinates;
 const IQ_HEIGHT = 28;
 const iqTerrace: Coordinates[] = [iqOutline[6], [55.93627,54.71999], iqOutline[9], iqOutline[8], iqOutline[7], iqOutline[6]];
-// Заки Валиди, 32/2Б: внешний контур OSM way 95809524. Выемка двора
-// со стороны спортзала реконструирована по плану, в OSM её нет.
-const genomeOutline: Coordinates[] = [
-  [55.9326999,54.7192051], [55.9327054,54.7191885], [55.9327238,54.7191811],
-  [55.9332956,54.7191186], [55.9333206,54.7191208], [55.9333317,54.7191324],
-  [55.9333761,54.7192679], [55.9333717,54.7192825], [55.9333438,54.7192923],
-  [55.933235,54.719304], [55.933215,54.719297], [55.933196,54.719239],
-  [55.933178,54.719222], [55.93315,54.719214], [55.933116,54.719213],
-  [55.932962,54.71923], [55.932929,54.71924], [55.932907,54.719254],
-  [55.9329,54.719272], [55.932918,54.719328], [55.932907,54.71934],
-  [55.9327832,54.7193535], [55.9327579,54.7193517], [55.9327437,54.7193389],
-  [55.9326999,54.7192051],
+function roundedRectangleOutline(
+  center: Coordinates,
+  width: number,
+  depth: number,
+  radius: number,
+  bearing: number,
+  stepsPerCorner = 8,
+): Coordinates[] {
+  const r = Math.min(radius, width / 2, depth / 2);
+  const straightX = width / 2 - r;
+  const straightY = depth / 2 - r;
+  const corners = [
+    { x: straightX, y: straightY, from: 0 },
+    { x: -straightX, y: straightY, from: Math.PI / 2 },
+    { x: -straightX, y: -straightY, from: Math.PI },
+    { x: straightX, y: -straightY, from: Math.PI * 1.5 },
+  ] as const;
+  const points: Coordinates[] = [];
+  for (const corner of corners) {
+    for (let step = 0; step < stepsPerCorner; step += 1) {
+      const angle = corner.from + (Math.PI / 2) * step / stepsPerCorner;
+      points.push(offset(center, corner.x + Math.cos(angle) * r, corner.y + Math.sin(angle) * r, bearing));
+    }
+  }
+  points.push(points[0]);
+  return points;
+}
+
+// Заки Валиди, 32/2Б: прямоугольный объём со скруглёнными углами и меньшим
+// по площади застеклённым четвёртым этажом. Оси и габариты сняты с OSM way 95809524.
+const GENOME_FOOTPRINT_CENTER: Coordinates = [55.933038, 54.719236];
+const GENOME_BEARING = 10.7;
+const genomeOutline = roundedRectangleOutline(GENOME_FOOTPRINT_CENTER, 41.4, 19.6, 5.8, GENOME_BEARING);
+const genomeUpperOutline = roundedRectangleOutline(GENOME_FOOTPRINT_CENTER, 31.2, 13.6, 4.4, GENOME_BEARING);
+// Исходный внешний контур OSM нужен только как маска, чтобы подложка не проступала из-под модели.
+const genomeOsmFootprint: Coordinates[] = [
+  [55.9327054,54.7191885], [55.9326999,54.7192051], [55.9327437,54.7193389],
+  [55.9327579,54.7193517], [55.9327832,54.7193535], [55.9333438,54.7192923],
+  [55.9333761,54.7192679], [55.9333317,54.7191324], [55.9333206,54.7191208],
+  [55.9332956,54.7191186], [55.9327238,54.7191811], [55.9327054,54.7191885],
 ];
 export const CAMPUS_GEOJSON: CampusGeoJson = JSON.parse(district);
 export const CAMPUS_MASK = {
   type: 'MultiPolygon' as const,
-  coordinates: [[oval(COURT,81,81,16)], [iqOutline], [genomeOutline]],
+  coordinates: [[oval(COURT,81,81,16)], [iqOutline], [genomeOsmFootprint]],
 };
+const podiumOuter = oval(COURT, 80, 80, 96);
+const podiumInner = oval(COURT, 31, 31, 96);
 export const MAP_BUILDINGS = [
   ...TOWERS.map((tower) => {
     const center = tower.coordinates;
     return { ...tower, center, ring: petal(center, tower.bearing), height: metres(tower), base: TOWER_LEVELS.stylobate.elevation[1], kind: 'tower' };
   }),
   { ...IQ_PARK, center: IQ_CENTER, height: IQ_HEIGHT, base: 0, kind: 'building', ring: iqOutline },
-  { ...GENOME_CENTER, center: GENOME_CENTER.coordinates, height: 16, base: 0, kind: 'building', ring: genomeOutline },
+  { ...GENOME_CENTER, center: GENOME_CENTER.coordinates, height: 12, base: 0, kind: 'building', ring: genomeOutline },
   { ...podium, center: COURT, height: TOWER_LEVELS.stylobate.elevation[1], base: 0, kind: 'podium',
-    ring: [...arc(COURT, 80, -144, 144), ...arc(COURT, 31, 144, -144), offset(COURT, 0, 80, -144)] },
+    ring: podiumOuter },
 ];
 
 const embankment: Coordinates[] = [[55.92135,54.71817],[55.92381,54.71735],[55.9306,54.71523],
@@ -774,9 +804,11 @@ geography.push({ type: 'Feature', id: 'geo-grid', properties: { id: 'geo-grid', 
     return [[offset(COURT, d, -6000), offset(COURT, d, 6000)], [offset(COURT, -6000, d), offset(COURT, 6000, d)]];
   }).flat() } });
 for (const { id, kind, name, ring, height, base, floors } of MAP_BUILDINGS) {
-  geography.push({ type: 'Feature', id, properties: { id, kind, name, height, base, floors }, geometry: { type: 'Polygon', coordinates: [ring] } });
+  const coordinates = kind === 'podium' ? [ring, [...podiumInner].reverse()] : [ring];
+  geography.push({ type: 'Feature', id, properties: { id, kind, name, height, base, floors }, geometry: { type: 'Polygon', coordinates } });
 }
-// Внешние стойки и кромка кровли входят в тот же объект при выборе на карте.
+// Внешние стойки и кромка кровли, а также меньший по площади четвёртый этаж
+// Геномного центра входят в тот же объект при выборе на карте.
 export const BUILDING_DETAILS: CampusGeoJson['features'] = [
   { type:'Feature', properties:{id:IQ_PARK.id,name:IQ_PARK.name,kind:'terrace',base:0,height:6},
     geometry:{type:'Polygon',coordinates:[iqTerrace]} },
@@ -785,6 +817,8 @@ export const BUILDING_DETAILS: CampusGeoJson['features'] = [
       ...iqOutline.slice(11,16), [55.93553,54.720409], [55.93589,54.720379], [55.93626,54.720319],
       [55.93661,54.720249], [55.93695,54.720169], iqOutline[11],
     ]]} },
+  { type:'Feature', properties:{id:GENOME_CENTER.id,name:GENOME_CENTER.name,kind:'facade',base:12,height:16},
+    geometry:{type:'Polygon',coordinates:[genomeUpperOutline]} },
 ];
 for (const [i, { id, name, base, height, center }] of MAP_BUILDINGS.entries()) {
   if (i >= TOWERS.length) break;
